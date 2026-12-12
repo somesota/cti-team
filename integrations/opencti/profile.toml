@@ -1,0 +1,49 @@
+name = "opencti"
+slot = "cti"
+summary = "OpenCTI knowledge base, read-only lookups"
+status = "tested"
+
+[tested_with]
+opencti = "7.260914.0"
+mcp-server = "FiligranHQ/xtm-mcp at 456c188 (vendored in mcp-server/, see VENDORED.md)"
+
+[mcp]
+server = "opencti"
+transport = "stdio"
+# Started through `cti-team mcp opencti`, which reads the keys from the workspace secrets/cti-team.env.
+# uv builds the server's environment from its pinned requirements on first start.
+# --python 3.12: the pins have no wheels for every newer Python; uv fetches 3.12 if the host lacks it.
+command = ["uv", "run", "--no-project", "--python", "3.12", "--directory", "{integration}/mcp-server",
+           "--with-requirements", "requirements.txt", "python", "-m", "opencti_mcp.server"]
+env = ["OPENCTI_URL", "OPENCTI_TOKEN"]
+
+[doctor]
+required_tools = ["search_entities_by_name", "execute_graphql_query", "get_stix_relationships_mapping"]
+
+[deny]
+reason = "no tool of this server runs code. Read-only use is enforced by the token: give the lab a read-only OpenCTI user (the server itself has no mutation guard)"
+
+[permissions]
+# A shared platform. The GraphQL query tool never asks: the server prefixes every request with
+# `query`, so a mutation fails to validate, and the token is a read-only user's ([deny] above).
+writes = "ask"
+reads = ["execute_graphql_query"]
+
+[tools]
+# Every tool of the server, by effect. A tool that is not listed is given to no role, and
+# `cti-team doctor` warns about it. A role asks for classes (static, writes) or names tools.
+#   static: reads only | writes: changes the tool's data or a file, runs nothing
+#   admin: projects and deletions, only for a role that names the tool
+#   runs: runs code (Rule 0), always denied | fetches: contacts a host (Rule 1), always denied
+# execute_graphql_query is under `writes`: with a token that may write, it can change the platform.
+static = [
+  "search_entities_by_name", "get_entity_names", "get_stix_relationships_mapping",
+  "get_query_fields", "get_types_definitions", "get_types_definitions_from_schema",
+  "list_graphql_types", "validate_graphql_query",
+]
+writes = [
+  "execute_graphql_query",
+]
+admin = []
+runs = []
+fetches = []

@@ -1,0 +1,26 @@
+# The tool slots the method needs. Which product fills a slot is chosen in the workspace
+# (cti-team.toml, [tools]); the products are described in integrations/<name>/.
+
+[native]
+purpose = "disassembly and decompilation of native code"
+required = true
+default = "ghidra-headless"
+swappable = true
+
+[dotnet]
+purpose = ".NET decompilation"
+required = false                       # missing: the reverse-engineer says so, analysis goes on
+default = "repythonnet"
+swappable = true
+
+[repository]
+purpose = "sample storage, tags, automated triage"
+required = true
+default = "mwdb"
+swappable = false                      # the platform
+
+[cti]
+purpose = "knowledge base lookups, STIX target"
+required = true
+default = "opencti"
+swappable = false                      # the platform

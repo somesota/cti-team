@@ -1,0 +1,17 @@
+# secrets: only the *.example files are versioned
+.env
+*.env
+.env.*
+!.env.example
+# change logs stay local
+CHANGELOG*
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+# compiled YARA rules are built, never versioned
+*.yarc
+

@@ -1,0 +1,19 @@
+[project]
+name = "mwdb-mcp"
+version = "0.1.0"
+description = "MCP server exposing the MWDB API for sample upload and analysis"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+mwdb-mcp = "mwdb_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mwdb_mcp"]

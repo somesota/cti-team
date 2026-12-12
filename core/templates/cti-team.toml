@@ -1,0 +1,36 @@
+# Configuration of this workspace. Secrets never go here: API keys live in `secrets/cti-team.env`.
+
+[org]
+name = "{{ORG}}"                       # namespace of your rules and modules, author of your outputs
+
+[tools]                                # which product fills each slot (integrations/<name>/)
+native = "ghidra-headless"             # Ghidra in a container, one program at a time (`cti-team ghidra`)
+dotnet = "repythonnet"                 # or "none"
+repository = "mwdb"
+cti = "opencti"
+
+# Per-tool overrides of a profile's [mcp] values, for example:
+# [tools.ghidra-headless]
+# url = "http://172.31.88.2:8080/mcp"      # the container's address, if 172.31.88.0/29 is taken
+# memory = "6g"                            # container limit; heap = "4G" is Ghidra's Java heap
+# [tools.mwdb]
+# command = ["/your/own/launcher"]         # replace the way a tool server is started
+
+[models]                               # the model each role tier runs on, in the assistant's own terms
+deep = "opus"
+standard = "sonnet"
+
+[adapter]
+assistant = "claude-code"
+workarounds = false                    # append adapters/<assistant>/overlays/ to roles and skills
+
+[sandbox]                              # the container every script on sample data runs in (`cti-team sandbox`)
+# memory = "8g"                        # limit of one run (default: none)
+# python = "3.12"                      # the image's Python: your pipeline image's version
+# network = true                       # give every run a network (default: none)
+
+[safety]
+require_noexec = true                  # `cti-team doctor` fails while samples/ is not on a noexec mount
+
+[stix]
+identity = ""                          # id of your organisation's identity object on your CTI platform

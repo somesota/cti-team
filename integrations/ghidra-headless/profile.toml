@@ -1,0 +1,86 @@
+name = "ghidra-headless"
+slot = "native"
+summary = "Ghidra headless in a container (GhidrAssistMCP), one program at a time"
+status = "tested"                      # tested: real analyses behind it | community: contributed
+
+[tested_with]
+ghidra = "12.2"
+extension = "GhidrAssistMCP 3.1.0"
+container = "integrations/ghidra-headless/container"
+
+[mcp]
+server = "ghidra"                      # the name the assistant registers the tools under
+transport = "http"
+# The container's own address on its internal network (no published port). The address is read
+# from here; the port is the server's, 8080. Override in cti-team.toml [tools.ghidra-headless] url.
+url = "http://172.31.88.2:8080/mcp"
+
+[container]
+# The server only exists while a program is open: `cti-team ghidra open <sha256>` starts it,
+# `cti-team ghidra close` saves and stops it. `cti-team doctor` accepts "nothing open".
+image = "local/ghidra-headless-mcp"
+compose = "container/compose.yaml"
+# The projects are kept in <workspace>/opencases/<case sha256>/ghidra/, one per program
+# (<sha256>.gpr and <sha256>.rep/), until the analyst deletes them.
+memory = "6g"                          # memory limit of the container
+heap = "4G"                            # Java heap of Ghidra, below the limit
+cpus = "4"
+
+[doctor]
+# The tools the reverse-engineer role cannot work without.
+required_tools = [
+  "list_open_programs", "get_program_info", "get_analysis_status",
+  "list_functions", "get_pseudocode", "get_disassembly", "list_strings", "search_strings",
+  "get_xrefs_to", "get_xrefs_from", "list_imports", "list_memory_blocks", "get_hexdump",
+]
+
+[deny]
+# Rule 0: operations of this tool that run code. `cti-team build` refuses a profile without this.
+reason = "Ghidra scripts run arbitrary code inside the Ghidra process"
+
+[tools]
+# Every tool of the server, by effect. A tool that is not listed is given to no role, and
+# `cti-team doctor` warns about it. A role asks for classes (static, writes) or names tools.
+#   static: reads only | writes: changes the tool's data or a file, runs nothing
+#   admin: projects and deletions, only for a role that names the tool
+#   runs: runs code (Rule 0), always denied | fetches: contacts a host (Rule 1), always denied
+static = [
+  "disassemble_bytes", "get_analysis_status", "get_call_graph", "get_callees",
+  "get_callers", "get_class_info", "get_comment", "get_control_flow_graph",
+  "get_data_type", "get_disassembly", "get_function_byte_pattern",
+  "get_function_comment", "get_function_hash", "get_function_info", "get_function_prototype",
+  "get_function_stack_layout", "get_hexdump", "get_pcode", "get_program_function_statistics",
+  "get_program_info", "get_pseudocode", "get_pseudocode_batch", "get_structure_field_xrefs",
+  "get_task_status", "get_xrefs_from", "get_xrefs_to", "list_analysis_options",
+  "list_analysis_presets", "list_bookmarks", "list_classes", "list_data_types",
+  "list_data_variables", "list_entry_points", "list_exports", "list_function_comments",
+  "list_function_variables", "list_functions", "list_imports", "list_memory_blocks",
+  "list_namespaces", "list_open_programs", "list_relocations", "list_strings", "list_tasks",
+  "search_bytes", "search_functions", "search_strings",
+]
+writes = [
+  "analyze_program", "apply_analysis_preset", "assemble_instructions", "cancel_analysis",
+  "cancel_task", "create_data_variable", "create_enum", "create_function", "create_structure",
+  "create_typedef", "delete_data_type", "infer_structure_from_variable", "merge_structure",
+  "name_structure_gap", "patch_bytes", "patch_instructions", "remove_bookmark",
+  "remove_comment", "rename_function", "rename_global_variable", "rename_label",
+  "rename_local_variable", "rename_structure_field", "rename_symbols_batch",
+  "replace_structure", "reset_analysis_options", "save_analysis_preset",
+  "set_analysis_options", "set_bookmark", "set_comment", "set_data_type",
+  "set_function_comment", "set_function_prototype", "set_local_variable_type",
+  "set_structure_field",
+]
+admin = [
+  # Given to no role. The project tools need Ghidra's window (they answer with an error here), the
+  # program and file tools are not offered headless: `cti-team ghidra open|close` does their job.
+  # `export_program` would write the program's bytes as a plain file outside samples/.
+  "create_project", "open_project", "close_project", "save_project", "delete_analysis_preset",
+  "export_program", "import_file", "open_program", "close_program", "list_project_files",
+  "delete_project_file", "delete_project_folder", "get_script_source", "list_scripts",
+  "get_current_address", "get_current_function",
+]
+runs = [
+  # Not offered headless; listed so that they stay denied if a later version offers them.
+  "run_script", "create_script", "delete_script",
+]
+fetches = []

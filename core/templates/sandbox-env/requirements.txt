@@ -1,0 +1,22 @@
+# sandbox-env: reverse-engineering libraries for developer scripts, installed in the sandbox image
+# (`cti-team sandbox build`). Every pin equals your config-extractor image lock (pipeline.lock, the image's freeze); a portable tool may
+# only import what the image ships. Change a pin here AND in the image requirements, never one alone.
+pefile==2024.8.26  # PE headers, sections, RVA/offset, imports, resources, overlay (installed last without dependencies, see malduck)
+lief==1.0.0  # PE/ELF/Mach-O parsing, tolerant of malformed headers
+capstone==5.0.9  # disassembly x86/x64/ARM
+dnfile==0.18.0  # .NET metadata, #US user strings, resources
+malduck==4.1.0  # procmempe read-by-VA, aPLib, LZNT1, RC4, XOR, AES helpers (pins pefile==2019.4.18, overridden by the pefile pin)
+yara-python==4.5.4  # YARA matching, offsets to anchor a parser
+yara-x==1.23.0  # YARA-X matching, same purpose, the engine of the MACO tools
+pycryptodomex==3.24.2  # Cryptodome namespace: AES, DES/3DES, RC4, ChaCha20, Salsa20, Blowfish
+pycryptodome==4.5.0  # Crypto namespace, legacy; same pin as the image
+cryptography==50.0.2  # modern primitives (AES-GCM, RSA, X.509, PKCS7)
+pyelftools==0.33  # ELF/DWARF parsing
+numpy==2.5.5  # vectorised key searches on the CPU (sandbox scripts only; a portable tool never brute-forces)
+maco==1.4.0  # loads the MACO wrappers as the pipeline does
+# Static readers for a first look, sandbox scripts only: the pipeline image does not ship them, so a portable tool never imports them.
+oletools==0.60.2  # olevba, oleid, rtfobj: Office macros and OLE objects read as text
+LnkParse3==1.6.0  # lnkparse: the fields of a Windows shortcut (MS-SHLLINK)
+autoit-ripper==1.2.0  # the script of a compiled AutoIt program, as data
+pyinstaller==6.22.3  # its archive readers only (pyi-archive_viewer, PyInstaller.archive.readers): a frozen Python program listed and extracted as data
+xdis==6.3.1  # pydisasm: the bytecode of a .pyc of any Python version, read as data

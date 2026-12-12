@@ -1,0 +1,44 @@
+name = "mwdb"
+slot = "repository"
+summary = "MWDB sample repository (with or without a Karton triage pipeline)"
+status = "tested"
+
+[tested_with]
+mwdb-core = "2.18.0"
+
+[mcp]
+server = "mwdb"
+transport = "stdio"
+# Started through `cti-team mcp mwdb`, which reads the keys from the workspace secrets/cti-team.env.
+command = ["uv", "--directory", "{integration}/mcp-server", "run", "mwdb-mcp"]
+env = ["MWDB_URL", "MWDB_API_KEY"]            # names only; values live in the workspace secrets/cti-team.env
+
+[doctor]
+required_tools = ["mwdb_server_info", "mwdb_get_sample", "mwdb_search", "mwdb_upload_sample",
+                  "mwdb_download_sample", "mwdb_add_tag", "mwdb_reanalyze_sample",
+                  "mwdb_wait_for_analysis", "mwdb_get_extracted_configs"]
+
+[deny]
+reason = "no operation of this tool runs a sample; uploads, tags and re-analysis are limited to the orchestrator by the role definitions"
+
+[permissions]
+# A shared platform: the assistant asks before uploads, tags, comments, re-analysis and downloads.
+writes = "ask"
+
+[tools]
+# Every tool of the server, by effect. A tool that is not listed is given to no role, and
+# `cti-team doctor` warns about it. A role asks for classes (static, writes) or names tools.
+#   static: reads only | writes: changes the tool's data or a file, runs nothing
+#   admin: projects and deletions, only for a role that names the tool
+#   runs: runs code (Rule 0), always denied | fetches: contacts a host (Rule 1), always denied
+static = [
+  "mwdb_server_info", "mwdb_search", "mwdb_count", "mwdb_get_sample", "mwdb_get_extracted_configs",
+  "mwdb_get_config", "mwdb_get_comments", "mwdb_get_analysis_status", "mwdb_wait_for_analysis",
+]
+writes = [
+  "mwdb_download_sample", "mwdb_upload_sample", "mwdb_add_tag", "mwdb_add_comment",
+  "mwdb_reanalyze_sample",
+]
+admin = []
+runs = []
+fetches = []

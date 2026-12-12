@@ -1,0 +1,11 @@
+cti-team
+Copyright 2026 somesota
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes an unmodified copy of xtm-mcp, the OpenCTI MCP server,
+Copyright (c) 2025 Filigran SAS, licensed under the Apache License, Version 2.0,
+in integrations/opencti/mcp-server/ (see LICENSE and VENDORED.md in that folder).
+
+Every other tool this project works with belongs to its own authors and is not
+included here. THIRD-PARTY.md lists them with their owners and licences.

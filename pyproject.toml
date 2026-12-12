@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cti-team"
+version = "0.1.0.dev0"
+description = "A malware analysis lab driven by AI assistants: method, checks and platform tooling."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = []          # standard library only; keep it that way unless a command truly needs more
+
+[project.optional-dependencies]
+hunt = ["requests>=2.32.0", "python-dotenv>=1.0.1"]     # only `cti-team hunt` needs them
+
+[project.scripts]
+cti-team = "cti_team.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cli/cti_team"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"core" = "cti_team/_data/core"
+"integrations" = "cti_team/_data/integrations"
+"adapters" = "cti_team/_data/adapters"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["cli"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["cli"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

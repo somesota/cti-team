@@ -1,0 +1,10 @@
+# Added by `cti-team repythonnet build`: how the image is built. Kept apart so that starting and
+# stopping the server need no source.
+# The source is SEKOIA.IO's repository at the pinned commit, fetched by Docker for the build, or your
+# own checkout (`cti-team repythonnet build --source DIR`).
+services:
+  repythonnet-mcp:
+    build:
+      context: .
+      additional_contexts:
+        upstream: ${REPYTHONNET_SOURCE:-https://github.com/SEKOIA-IO/RePythonNET-MCP.git#1056cfd480ab3ff344bee2bf023b2e7a9ae4e3fa}

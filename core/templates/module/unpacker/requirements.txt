@@ -1,0 +1,1 @@
+maco==1.4.0  # <familyname>_maco_unpacker.py: Extractor class, ExtractorModel and AnalysisAbortedException (guarded import)

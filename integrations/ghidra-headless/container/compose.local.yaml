@@ -1,0 +1,8 @@
+# Added by `cti-team ghidra build --ghidra DIR --extension DIR`: build from local folders, download nothing.
+# The two named contexts replace the Dockerfile stages of the same name.
+services:
+  ghidra:
+    build:
+      additional_contexts:
+        ghidra: ${GHIDRA_INSTALL_DIR:?set by cti-team ghidra build}
+        extension: ${GHIDRASSISTMCP_DIR:?set by cti-team ghidra build}

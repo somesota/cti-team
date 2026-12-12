@@ -1,0 +1,45 @@
+# Container recipe for RePythonNET-MCP, a project of SEKOIA.IO (MIT): https://github.com/SEKOIA-IO/RePythonNET-MCP
+# Only this recipe is cti-team's. The server is theirs and is not shipped here: it is built from your own checkout.
+# The image is local (`local/`): do not publish it without the licences of what it bundles (see THIRD-PARTY.md).
+#
+# Build once (see README.md); `cti-team repythonnet start` then starts it for an analysis and sets the
+# two network variables below, `cti-team repythonnet stop` removes it. The volume is kept.
+name: repythonnet-mcp
+services:
+  repythonnet-mcp:
+    image: local/repythonnet-mcp:1056cfd
+    container_name: repythonnet-mcp
+    # No way out and no published port: the server is alone on an internal network, and the
+    # workstation reaches it at this address (Docker cannot publish a port of such a network).
+    # `cti-team repythonnet start` reads the address from the tool's url (profile.toml, cti-team.toml).
+    networks:
+      inside:
+        ipv4_address: ${PYTHONNET_MCP_ADDRESS:-172.31.88.10}
+    volumes:
+      - pythonnet_projects:/data/pythonnet_projects
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+      - /home/pythonnet:size=64m,uid=10001,gid=10001
+      - /app/logs:size=16m,uid=10001,gid=10001
+      - /data/samples:size=1m,uid=10001,gid=10001
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    pids_limit: 512
+    cpus: 2
+    restart: "no"                      # on demand: never back by itself after a reboot
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  inside:
+    internal: true                     # no route out, no name resolution of outside hosts
+    ipam:
+      config:
+        - subnet: ${PYTHONNET_MCP_SUBNET:-172.31.88.8/29}
+
+volumes:
+  pythonnet_projects:

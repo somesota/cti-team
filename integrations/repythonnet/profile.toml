@@ -1,0 +1,65 @@
+name = "repythonnet"
+slot = "dotnet"
+summary = "RePythonNET MCP server (dnlib and ILSpy), .NET static analysis"
+upstream = "https://github.com/SEKOIA-IO/RePythonNET-MCP"   # a SEKOIA.IO project (MIT), not shipped here
+author = "SEKOIA.IO"
+status = "tested"
+
+[tested_with]
+upstream = "SEKOIA-IO/RePythonNET-MCP at 1056cfd"
+container = "integrations/repythonnet/container"
+
+[mcp]
+server = "RePythonNET"
+transport = "http"
+# The container's own address on its internal network (no published port). The address is read
+# from here; the port is the server's, 8001. Override both in cti-team.toml [tools.repythonnet].
+url = "http://172.31.88.10:8001/mcp"
+upload_url = "http://172.31.88.10:8001/upload"
+
+[container]
+# The server only exists during an analysis: `cti-team repythonnet start` starts it,
+# `cti-team repythonnet stop` stops it (refused while a binary is loaded). `cti-team doctor`
+# accepts "stopped". What it wrote stays in the Docker volume `pythonnet_projects`.
+image = "local/repythonnet-mcp:1056cfd"
+compose = "container/compose.yaml"
+
+[doctor]
+required_tools = [
+  "pythonnet_load_binary", "pythonnet_get_module_info", "pythonnet_list_all_classes",
+  "pythonnet_decompile_class", "pythonnet_decompile_method", "pythonnet_get_strings",
+  "pythonnet_get_resources", "pythonnet_extract_resource",
+]
+
+[deny]
+reason = "Rule 1: nothing is fetched from a URL chosen during an analysis"
+
+[tools]
+# Every tool of the server, by effect. A tool that is not listed is given to no role, and
+# `cti-team doctor` warns about it. A role asks for classes (static, writes) or names tools.
+#   static: reads only | writes: changes the tool's data or a file, runs nothing
+#   admin: projects and deletions, only for a role that names the tool
+#   runs: runs code (Rule 0), always denied | fetches: contacts a host (Rule 1), always denied
+static = [
+  "pythonnet_decompile_all_classes", "pythonnet_decompile_class", "pythonnet_decompile_method",
+  "pythonnet_find_dead_code", "pythonnet_find_large_byte_arrays", "pythonnet_find_pinvoke",
+  "pythonnet_find_reflection_calls", "pythonnet_get_call_graph", "pythonnet_get_callers",
+  "pythonnet_get_custom_attributes", "pythonnet_get_entry_point", "pythonnet_get_fields",
+  "pythonnet_get_imports", "pythonnet_get_method_calls", "pythonnet_get_module_info",
+  "pythonnet_get_opcodes", "pythonnet_get_resources", "pythonnet_get_strings",
+  "pythonnet_list_active_sessions", "pythonnet_list_all_classes", "pythonnet_list_all_methods",
+  "pythonnet_list_all_methods_inside_class", "pythonnet_list_uploaded_files",
+  "pythonnet_load_binary", "pythonnet_search_method_by_name", "pythonnet_search_string",
+  "pythonnet_unload_binary",
+]
+writes = [
+  "pythonnet_extract_resource", "pythonnet_nop_instructions", "pythonnet_patch_branch",
+  "pythonnet_patch_ldstr", "pythonnet_patch_return", "pythonnet_rename_class",
+  "pythonnet_rename_field", "pythonnet_rename_method", "pythonnet_save_binary",
+  "pythonnet_set_field_constant",
+]
+admin = []
+runs = []
+fetches = [
+  "pythonnet_load_from_url",
+]

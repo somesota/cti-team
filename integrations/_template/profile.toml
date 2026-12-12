@@ -1,0 +1,44 @@
+# Copy this folder to <workspace>/overrides/integrations/<name>/, fill both files, then set the
+# slot in cti-team.toml ([tools] native = "<name>") and run `cti-team build` and `cti-team doctor`.
+
+name = "my-tool"
+slot = "native"                        # native | dotnet
+summary = "One line: the product and the MCP bridge"
+status = "community"
+
+[tested_with]
+product = "version"
+bridge = "version"
+
+[mcp]
+server = "my-tool"                     # the name the assistant registers the tools under
+transport = "http"                     # http | stdio
+url = "http://127.0.0.1:0000/mcp"      # http only
+# command = ["program", "arg"]         # stdio only; started through `cti-team mcp my-tool`
+# env = ["MY_TOOL_KEY"]                # names of the variables it needs in the workspace secrets/cti-team.env
+
+[doctor]
+required_tools = []                    # tools the role cannot work without
+
+[deny]
+# Why the `runs` and `fetches` tools below are denied, or why the tool has none.
+# `cti-team build` refuses a profile without this section.
+reason = ""
+
+# [permissions]
+# writes = "ask"                       # a shared platform: the assistant asks before a `writes` tool (default: allow)
+# reads = ["tool_name"]                # `writes` tools that only read the platform (a query): never ask
+
+[tools]
+# Every tool of the server, by effect. A tool that is not listed is given to no role, and
+# `cti-team doctor` warns about it. A role asks for classes (static, writes) or names tools.
+#   static: reads only | writes: changes the tool's data or a file, runs nothing
+#   admin: projects and deletions, only for a role that names the tool
+#   runs: runs code (Rule 0), always denied | fetches: contacts a host (Rule 1), always denied
+# `runs` must name every operation that runs code or the target: debugger start and attach,
+# script execution, emulation with side effects.
+static = []
+writes = []
+admin = []
+runs = []
+fetches = []
