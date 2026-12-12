@@ -34,7 +34,7 @@ of their code.
 | [Maco](https://github.com/CybercentreCanada/Maco) | Canadian Centre for Cyber Security | MIT | model the extractor and unpacker templates are written for (imported, not copied) | |
 | YARA, 7-Zip | their authors | BSD-3-Clause; LGPL with restrictions | command-line programs the roles call | |
 
-The MWDB MCP server in `integrations/mwdb/mcp-server/` is cti-team's own code (Apache-2.0). It
+The MWDB MCP server in `integrations/mwdb/mcp-server/` is cti-team's own code (MIT). It
 talks to MWDB over HTTP and contains no MWDB code.
 
 ### RePythonNET-MCP: what is ours and what is not

@@ -8,7 +8,7 @@ version = "0.1.0.dev0"
 description = "A malware analysis lab driven by AI assistants: method, checks and platform tooling."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "Apache-2.0"
+license = "MIT"
 dependencies = []          # standard library only; keep it that way unless a command truly needs more
 
 [project.optional-dependencies]

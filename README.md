@@ -293,7 +293,7 @@ Another tool for `native` or `dotnet`: `integrations/_template/` copied to
 | [`cli/`](cli/) | **The `cti-team` command.** One Python file per command, standard library only | `cli/README.md` |
 | [`tests/`](tests/) | The `pytest` suite (offline, no key, no sample) | `uv run --with pytest pytest` |
 
-Root files: `Makefile` (setup targets), `LICENSE` and `NOTICE` (Apache-2.0), `THIRD-PARTY.md` (the owner of
+Root files: `Makefile` (setup targets), `LICENSE` and `NOTICE` (MIT), `THIRD-PARTY.md` (the owner of
 each tool), `pyproject.toml`.
 
 ### 3.8 Workspace layout
@@ -320,7 +320,7 @@ followed by `cti-team build`.
 
 ## 4. Licence and credits
 
-cti-team is under the Apache License 2.0 (`LICENSE`, `NOTICE`).
+cti-team is under the MIT License (`LICENSE`, `NOTICE`).
 
 It stands on other people's tools and owns none of them: Ghidra (NSA), GhidrAssistMCP (symgraph),
 RePythonNET-MCP (SEKOIA.IO), MWDB and Karton (CERT Polska), OpenCTI and xtm-mcp (Filigran), Maco
