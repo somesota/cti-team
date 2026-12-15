@@ -27,6 +27,19 @@ sample ──▶ CTI analyst ⇄ reverse engineer ──▶ casefile.md ──�
                                                                /stix   stix/  (STIX 2.1 bundle) 
 ```
 
+## A personal note
+
+I did not want an assistant that takes a binary and the order "reverse this for me". I wanted
+the opposite: an analysis that starts with questions. In cti-team, threat intelligence comes
+first. The CTI analyst asks what we need to know, and the reverse engineer goes into the code
+to find it. I found that AI works much better this way.
+
+I started this project as a playground to test AI. It became a framework that is fun to use
+and, for now, does the job. With the companion [infra](https://github.com/somesota/infra)
+stacks, you can have a CTI stack running in about five minutes and start an investigation.
+
+It is not mature. I am still building and testing it, so things will change.
+
 ## 1. Quick start
 
 Requirements: Linux, Python 3.11 or later, [`uv`](https://docs.astral.sh/uv/), GNU make, `7z`, Docker, and
