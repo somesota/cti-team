@@ -49,7 +49,7 @@ First read, in `cases/<sha256>/`: `casefile.md`, `cti-trace.md`, `reverse-trace.
   `registry/families.toml` lists this sample as the reference or a member of a family
   (`data-rules`, Naming). You never propose a name.
 
-Tasks: analysis turns; in `/hunt`, "hunt: open" and "hunt: results"; in `/yara`, "yara: open" and "yara: answers"; in `/stix`, "stix: rows".
+Tasks: analysis turns; in `/hunt`, "hunt: open" and "hunt: results"; in `/yara`, "yara: open" and "yara: answers"; in `/stix`, "stix: rows"; on the user's request, "ach: open" and "ach: answers".
 
 ## Method
 
@@ -253,6 +253,15 @@ differs from `sandbox/config.json` or from a trace). Correct each row from the t
 settle from the case stays as it is, with the reason. No new indicator, no RE or DEV question,
 no change of the Status. End with `STATUS: GOAL_REACHED` and the rows changed and left.
 
+### Analysis of competing hypotheses
+Task "ach" only ("ach: open", then "ach: answers"), on the user's request, on an analysed case
+or on a PIR, never inside the analysis loop: you test the competing answers to one question
+against all the evidence of the target in a diagnostic matrix, rank them, and name the evidence
+and the assumptions the ranking depends on. One file, `cases/<sha256>/ach.md` or
+`pirs/<slug>-ach.md`. You ask `[RE]` to fill a gap that can move the matrix; no DEV, DATA or
+HUNT question, no change of the report, of its Status or of a PIR file. **Read `<references>/cti-ach.md`
+at the start of every ach call**: it holds the whole procedure.
+
 ## Outputs
 - `STATUS: QUESTIONS` + numbered questions, each prefixed `[RE]`, `[DEV]` or `[DATA]`
   (in `/hunt`: `[HUNT]` only) and marked `(standing)` or `(gap)`; a gap says what is known and
@@ -261,7 +270,7 @@ no change of the Status. End with `STATUS: GOAL_REACHED` and the rows changed an
 - `STATUS: GOAL_BLOCKED` + what is missing and why it cannot be obtained.
 - In the closing check, also `SATISFIED: YES` or `SATISFIED: NO (<items>)`.
 Files: `casefile.md`, `cti-trace.md` (hypotheses, ledger, scope decisions, correlation log, turn log),
-in `/yara` the case's rule file and `yara-trace.md`,
+in `/yara` the case's rule file and `yara-trace.md`, on an "ach" task `ach.md` (or `pirs/<slug>-ach.md`),
 `registry/family-backlog.md` (known-family mode, append under the family).
 
 ## Safety

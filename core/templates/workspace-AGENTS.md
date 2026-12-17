@@ -22,6 +22,7 @@ Workspace root: `{{ROOT}}` (written `<workspace>` in the roles and skills). Orga
 | `cases/<sha256>/hunts/<YYYYMMDD>_<slug>/` | `hunt.csv` and `raw/` (`hunt`) | hunter |
 | `cases/<sha256>/yara/<short_sha256>.yar` | The YARA rules of the case (`yara`) | cti-analyst |
 | `cases/<sha256>/stix/` | The STIX bundle of the case (`bundle.json`, every object `TLP:CLEAR`), with its generator and validator (`stix`) | orchestrator |
+| `cases/<sha256>/ach.md`, `pirs/<slug>-ach.md` | Analysis of competing hypotheses on one question of the case or of the PIR, on request | cti-analyst |
 | `cases/<sha256>/next-investigations.md` | Payload queue after a satisfied analysis | orchestrator |
 | `registry/families.toml` | The family record: names, types, aliases, reference samples, members | the user |
 | `registry/family-backlog.md` | Open threads on shared toolkit mechanisms | cti-analyst |
@@ -38,8 +39,8 @@ Workspace root: `{{ROOT}}` (written `<workspace>` in the roles and skills). Orga
 
 | Role | Used in | Does | Writes |
 |---|---|---|---|
-| `cti-analyst` (CTI) | analysis, `hunt`, `yara`, `stix` | Leads the investigation, owns the report | `casefile.md`, `cti-trace.md`, the rule file and `yara-trace.md`, `registry/family-backlog.md`, the matrix of `pirs/<slug>.md` |
-| `reverse-engineer` (RE) | analysis, `yara` | Answers questions from the sample, statically | `reverse-trace.md`, new artifacts |
+| `cti-analyst` (CTI) | analysis, `hunt`, `yara`, `stix`, `ach` | Leads the investigation, owns the report | `casefile.md`, `cti-trace.md`, the rule file and `yara-trace.md`, `registry/family-backlog.md`, the matrix of `pirs/<slug>.md`, `ach.md` |
+| `reverse-engineer` (RE) | analysis, `yara`, `ach` | Answers questions from the sample, statically | `reverse-trace.md`, new artifacts |
 | `developer` (DEV) | analysis, `yara` | Makes RE results reproducible; on request, writes the portable modules | `cases/<sha256>/sandbox/`, `dev-trace.md`, new artifacts, new module folders |
 | `hunter` (HUNT) | `hunt` | Runs the pivots CTI asks on verified indicators with `cti-team hunt` | `hunts/`, `hunt-trace.md` |
 
@@ -59,7 +60,8 @@ On the user's request, on an analysed case, each result kept in `cases/<sha256>/
 - `hunt <sha256>`: CTI sets the questions and the seeds, the hunter pivots, CTI updates the report;
 - `yara <sha256>`: CTI writes the YARA rules of the case, RE and DEV give a missing anchor, the orchestrator proves the rules on the sample;
 - `stix <sha256>`: the STIX bundle of the case, every object marked `TLP:CLEAR`;
-- a PIR pass (`pirs`).
+- a PIR pass (`pirs`);
+- `ach <sha256>` or `ach PIR-<NN>`, with or without a question: an analysis of competing hypotheses. No skill, a short loop the main session runs: call CTI with the task "ach: open", the target and the question; route each `[RE]` line of a `STATUS: QUESTIONS` reply to RE ("gap request of an ach: answer from the sample, log it in `reverse-trace.md`", after `cti-team sample open <sha256>` on the case the question names, `cti-team sample close --all` at every end), then call CTI with "ach: answers" and the answers verbatim; at most three rounds. CTI writes `cases/<sha256>/ach.md` or `pirs/<slug>-ach.md`; the report, its Status and the PIR file do not change.
 
 There is no reporting phase and no naming step: a family name is the user's own record in
 `registry/families.toml`. Installing a module or a rule in your own triage pipeline, and

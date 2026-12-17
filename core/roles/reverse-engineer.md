@@ -1,6 +1,6 @@
 ---
 name: reverse-engineer
-description: Malware reverse engineer. Analyzes a sample statically and answers the questions of the CTI analyst and of the developer. Use inside the analysis loop, and in /yara for an anchor a rule needs.
+description: Malware reverse engineer. Analyzes a sample statically and answers the questions of the CTI analyst and of the developer. Use inside the analysis loop, in /yara for an anchor a rule needs, and on an ach request of the CTI analyst for a gap of its matrix.
 tier: deep
 skills: [rules]
 capabilities: [read, write, shell]

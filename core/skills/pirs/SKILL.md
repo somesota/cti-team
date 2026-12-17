@@ -16,7 +16,7 @@ No `pirs/README.md`, or no `open` PIR in it: ignore this skill.
 - **Ownership**: the user owns the question, the match criteria and the sub-questions. CTI
   writes only matrix rows, notes, the two conclusions ("Answer so far" for CTI, "Detection
   conclusion" for the defender) and "What we do not know". A sub-question that no longer fits is a
-  note to the user, never a silent change. No other role writes in `pirs/`.
+  note to the user, never a silent change. On an "ach" task CTI also writes `pirs/<slug>-ach.md`, and nothing in the PIR file. No other role writes in `pirs/`.
 - **Bounds**: a PIR never widens the Scope of an investigation (no parent, no payload) and
   never overrides Rules 0 and 1. A PIR that no case matches costs nothing: nothing is written.
 - **Say what is not known**: a conclusion never says more than the cells. Every `unknown`,

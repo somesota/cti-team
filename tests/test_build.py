@@ -61,6 +61,8 @@ def test_build_writes_roles_skills_and_denies(workspace):
     assert (workspace / ".claude" / "references" / "cti-known-family-mode.md").is_file()
     assert ".claude/references/cti-detection.md" in (workspace / ".claude" / "agents" / "cti-analyst.md").read_text()
     assert ".claude/references/cti-hunt-lead.md" in (workspace / ".claude" / "agents" / "cti-analyst.md").read_text()
+    assert ".claude/references/cti-ach.md" in (workspace / ".claude" / "agents" / "cti-analyst.md").read_text()
+    assert (workspace / "templates" / "case" / "ach.md").is_file()
     servers = json.loads((workspace / ".mcp.json").read_text())["mcpServers"]
     assert "KEY" not in json.dumps(servers).upper().replace("CTI_TEAM_HOME", "")
 
