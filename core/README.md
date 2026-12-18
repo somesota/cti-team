@@ -10,7 +10,7 @@ role says "the native reverse-engineering tool", and `integrations/` says which 
 | `roles/` | One file per role: what it does, what it writes, what it must never do |
 | `skills/analyze/` | The analysis, the only phase: the steps the main session follows to run the roles |
 | `skills/hunt/`, `skills/yara/`, `skills/stix/` | Run on request on an analysed case: the hunt on its verified indicators, its YARA rules, its STIX bundle. Each result stays in the case folder |
-| `skills/pirs/` | Permanent PIRs: the standing questions of the user across cases and reports |
+| `skills/pir/` | Permanent PIRs: the standing questions of the user across cases and reports |
 | `skills/_internals/` | The skills the roles and the other skills load themselves; they are never commands |
 | `skills/_internals/rules/`, `skills/_internals/data-rules/` | Working rules shared by the roles (evidence, tags, indicators, outputs of a case) |
 | `references/` | Parts of a role that it reads only when a task needs them |

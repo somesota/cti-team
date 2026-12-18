@@ -183,7 +183,7 @@ and the sandbox keep the temporary name as the record.
 ## Permanent PIRs
 A permanent PIR (permanent information request) is one standing question of the user across
 cases and reports: `pirs/<slug>.md`, listed in `pirs/README.md`, documented by its analysis
-matrix of sub-questions. The `pirs` skill holds the rules. The orchestrator loads it when
+matrix of sub-questions. The `pir` skill holds the rules. The orchestrator loads it when
 `pirs/README.md` lists an `open` PIR, or when the user asks a "PIR pass". No open PIR: nothing
 to do.
 

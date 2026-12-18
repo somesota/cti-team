@@ -6,7 +6,7 @@ Writes, inside the workspace only:
     AGENTS.md            the safety rules and the layout, from core/rules/safety.md
     CLAUDE.md            one line importing AGENTS.md
     .claude/agents/      one file per role, with the usage notes of the tools it may use
-    .claude/skills/      the commands (analyze, hunt, yara, stix, pirs) and the internal skills (never commands)
+    .claude/skills/      the commands (analyze, hunt, yara, stix, pir) and the internal skills (never commands)
     .claude/settings.json  permissions, the denied tool operations, the pre-execution guard hook
     .mcp.json            the tool servers of the selected profiles (no secret)
     templates/           the templates of every lab file

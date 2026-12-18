@@ -60,7 +60,7 @@ On the user's request, on an analysed case, each result kept in `cases/<sha256>/
 - `hunt <sha256>`: CTI sets the questions and the seeds, the hunter pivots, CTI updates the report;
 - `yara <sha256>`: CTI writes the YARA rules of the case, RE and DEV give a missing anchor, the orchestrator proves the rules on the sample;
 - `stix <sha256>`: the STIX bundle of the case, every object marked `TLP:CLEAR`;
-- a PIR pass (`pirs`);
+- a PIR pass (`pir`);
 - `ach <sha256>` or `ach PIR-<NN>`, with or without a question: an analysis of competing hypotheses. No skill, a short loop the main session runs: call CTI with the task "ach: open", the target and the question; route each `[RE]` line of a `STATUS: QUESTIONS` reply to RE ("gap request of an ach: answer from the sample, log it in `reverse-trace.md`", after `cti-team sample open <sha256>` on the case the question names, `cti-team sample close --all` at every end), then call CTI with "ach: answers" and the answers verbatim; at most three rounds. CTI writes `cases/<sha256>/ach.md` or `pirs/<slug>-ach.md`; the report, its Status and the PIR file do not change.
 
 There is no reporting phase and no naming step: a family name is the user's own record in

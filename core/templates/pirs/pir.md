@@ -4,7 +4,7 @@
      request) is one standing question across cases and reports: one specific complement of
      information, never a theme. The user owns the header, the match criteria and the
      sub-questions; CTI writes only the matrix rows, the notes, the two conclusions and
-     "What we do not know" (pirs skill). -->
+     "What we do not know" (pir skill). -->
 
 | Field | Value |
 |---|---|

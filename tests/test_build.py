@@ -46,7 +46,7 @@ def test_build_writes_roles_skills_and_denies(workspace):
     agents = sorted(path.stem for path in (workspace / ".claude" / "agents").glob("*.md"))
     assert agents == ["cti-analyst", "developer", "hunter", "reverse-engineer"]
     skills = sorted(path.name for path in (workspace / ".claude" / "skills").iterdir())
-    assert skills == ["analyze", "data-rules", "hunt", "pirs", "rules", "stix", "yara"]
+    assert skills == ["analyze", "data-rules", "hunt", "pir", "rules", "stix", "yara"]
     settings = json.loads((workspace / ".claude" / "settings.json").read_text())
     permissions = settings["permissions"]
     assert "mcp__ghidra__run_script" in permissions["deny"] and "Read(/secrets/**)" in permissions["deny"]

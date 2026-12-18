@@ -1,5 +1,5 @@
 ---
-name: pirs
+name: pir
 description: Permanent PIRs (permanent information requests) - standing questions of the user across cases and reports, one file each in pirs/ with an analysis matrix of sub-questions. Loaded by the analyze orchestrator when pirs/README.md lists an open PIR, and by the main session when the user asks a PIR pass on named cases or on all.
 ---
 

@@ -302,7 +302,7 @@ Another tool for `native` or `dotnet`: `integrations/_template/` copied to
 
 | Folder | Content | Entry point |
 |---|---|---|
-| [`core/`](core/) | **The method.** Plain Markdown with no tool name: the safety rules, the four roles, the analysis, the skills run on request (`hunt`, `yara`, `stix`, `pirs`), and the template of every file the lab writes | `core/rules/safety.md`, then `core/roles/` |
+| [`core/`](core/) | **The method.** Plain Markdown with no tool name: the safety rules, the four roles, the analysis, the skills run on request (`hunt`, `yara`, `stix`, `pir`), and the template of every file the lab writes | `core/rules/safety.md`, then `core/roles/` |
 | [`integrations/`](integrations/) | **One folder per tool**: how to reach it and what each of its functions may do | `integrations/README.md` |
 | [`adapters/`](adapters/) | **What is specific to one assistant.** Today: Claude Code | `adapters/claude-code/README.md` |
 | [`cli/`](cli/) | **The `cti-team` command.** One Python file per command, standard library only | `cli/README.md` |
