@@ -15,7 +15,7 @@ What goes where:
     kb/family-backlog.md, templates/data/*.md, DECISIONS.md -> registry/
     reports/                           -> reports/                    (each report.md as writeup.md)
     yaras/                             -> modules/yara/
-    extractors/, unpackers/            -> modules/extractors/, modules/unpackers/
+    extractors/, unpackers/            -> modules/extractors/         (one folder per family, for both)
 
 Never copied: `.env` and `*.env` files, virtual environments, `.git` folders, caches, symbolic links.
 The workspace is created first if it does not exist (`cti-team init`); its `secrets/cti-team.env` stays empty for you
@@ -273,7 +273,7 @@ def run(arguments: argparse.Namespace, layout: Layout | None) -> int:
         if (source / "DECISIONS.md").is_file() else None
     run_reports(migration, source / "reports", target / "reports")
     for old, new in (("yaras", "modules/yara"), ("extractors", "modules/extractors"),
-                     ("unpackers", "modules/unpackers"), ("python_sandbox/devlibs", "sandbox-env")):
+                     ("unpackers", "modules/extractors"), ("python_sandbox/devlibs", "sandbox-env")):
         migration.copy_tree(source / old, target / new)
     stix_requirements = source / "devops-utils" / "stix" / "requirements.txt"
     if stix_requirements.is_file():

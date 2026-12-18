@@ -47,7 +47,6 @@ class Layout:
     reports: Path
     yara: Path
     extractors: Path
-    unpackers: Path
     report_templates: Path
     registry: Path
     traces_subfolder: str = ""
@@ -97,7 +96,6 @@ def workspace_layout(root: Path) -> Layout:
         reports=root / "reports",
         yara=modules / "yara" / org,
         extractors=modules / "extractors" / org,
-        unpackers=modules / "unpackers" / org,
         report_templates=product_root() / "core" / "templates" / "reports",
         registry=root / "registry" / "families.toml",
         traces_subfolder="traces",
@@ -115,7 +113,6 @@ def v1_layout(root: Path) -> Layout:
         reports=root / "reports",
         yara=root / "yaras" / "somesota",
         extractors=root / "extractors" / "somesota",
-        unpackers=root / "unpackers" / "somesota",
         report_templates=root / "templates" / "reports",
         registry=root / "kb" / "family-names.md",
     )

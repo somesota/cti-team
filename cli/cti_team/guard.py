@@ -209,7 +209,7 @@ class Guard:
         except OSError:
             return None
 
-    # True for a file under a case's sandbox/ or scratch/, modules/extractors or modules/unpackers.
+    # True for a file under a case's sandbox/ or scratch/, or under modules/extractors.
     def is_lab_script(self, token: str) -> bool:
         path = self.resolved(token)
         if path is None or self.root is None:
@@ -217,8 +217,8 @@ class Guard:
         if self.cases and self.cases in path.parents:
             relative = path.relative_to(self.cases).parts
             return len(relative) >= 3 and relative[1] in ("sandbox", "scratch")
-        folders = (self.root / "modules" / "extractors", self.root / "modules" / "unpackers")
-        return any(folder in path.parents and ".venv" not in path.parts for folder in folders)
+        modules = self.root / "modules" / "extractors"
+        return modules in path.parents and ".venv" not in path.parts
 
     # True for a stored sample archive: samples/<sha256>.zip, which only `cti-team sample` opens.
     def is_stored_zip(self, token: str) -> bool:

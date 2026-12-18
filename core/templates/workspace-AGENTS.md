@@ -29,7 +29,7 @@ Workspace root: `{{ROOT}}` (written `<workspace>` in the roles and skills). Orga
 | `registry/mwdb-tags.md`, `registry/known-yara-noise.md`, `registry/decisions.md` | The analyst's own conventions and dated decisions | the user |
 | `pirs/README.md`, `pirs/<slug>.md` | Permanent PIRs: the index, and one standing question with its analysis matrix per file | the user (question, criteria, sub-questions), cti-analyst (matrix) |
 | `modules/yara/<org>/` | The rule files the user installs in a triage pipeline, copied from the cases | the user |
-| `modules/extractors/<org>/<familyname>/`, `modules/unpackers/<org>/<familyname>/` | Portable MACO modules | developer |
+| `modules/extractors/<org>/<familyname>/` | Portable MACO modules: the extractor and the unpacker of a family, in one folder | developer |
 | `sandbox-env/` | What the sandbox image is built from (`requirements.txt`, `pipeline.lock`, `Dockerfile`), and the venv of the STIX scripts | the user (`cti-team sandbox build`, `sandbox-env/install.sh`) |
 | `templates/` | Templates of every lab file, copied from the product | nobody (refreshed by `cti-team build`) |
 | `overrides/` | The analyst's replacements of a role, a skill or a tool profile | the user |

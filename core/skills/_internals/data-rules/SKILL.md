@@ -57,8 +57,8 @@ keeps its temporary name unless the user's family record names it.
   lists the sample as the reference or a member of that family; otherwise the temporary name
   stays. A membership the analysis establishes for a sample the record does not list is stated
   in the Attribution Family row, with its confidence, for the user to record.
-- Paths that carry the name: `modules/extractors/<org>/<familyname>/` and
-  `modules/unpackers/<org>/<familyname>/` (`<familyname>` = the internal name in lowercase, e.g.
+- Path that carries the name: `modules/extractors/<org>/<familyname>/`, for the extractor and
+  the unpacker of the family (`<familyname>` = the internal name in lowercase, e.g.
   `gcleanerloader`; internal names only). Everything else is keyed by SHA256.
 
 ## Indicators

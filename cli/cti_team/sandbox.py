@@ -142,7 +142,7 @@ def workspace_path(layout: Layout, text: str) -> Path:
 
 def module_roots(layout: Layout) -> list[Path]:
     root = layout.root.resolve()
-    return [root / "modules" / "extractors", root / "modules" / "unpackers"]
+    return [root / "modules" / "extractors"]
 
 
 # The case or the folder a script (or a folder itself) belongs to.

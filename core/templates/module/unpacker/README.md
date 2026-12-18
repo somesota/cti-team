@@ -9,7 +9,7 @@ readable and runnable on its own, and keeps the MACO glue tiny.
 | `unpacker.py` | the thin MACO wrapper: the `Extractor` class and `run_as_maco()`, `from .unpacker_core import unpack, ...` | yes (guarded import) |
 | `requirements.txt` | exact pins of every third-party import, `maco` included; builds the folder's own `.venv/` | |
 
-The lab's `karton-unpacker` service loads the class in `unpacker.py` through configextractor-py; the folder's own `maco`
+The lab's `karton-config-extractor` service loads the class in `unpacker.py` through configextractor-py; the folder's own `maco`
 runs it the same way. This README gives the rules that keep a module loadable by the service unchanged. `tests/make_fixture.py`
 builds the synthetic inputs (toy format `TOYPACK1` + zlib).
 
@@ -21,7 +21,7 @@ naming the file and the use; only versions of the karton-config-extractor lock) 
 `cti-team sandbox venv <folder>`: inside the sandbox container, with no network, from the wheels the sandbox image keeps.
 A library the image does not ship cannot be installed; it is a question for the user (pin in the image and the lock first).
 Every command below runs in the sandbox, from the workspace root, with `<folder>` the module folder
-(`modules/unpackers/<org>/<familyname>`): a script with `cti-team sandbox run <folder>/<script>.py`, which uses the folder's
+(`modules/extractors/<org>/<familyname>`, the folder extractors and unpackers share): a script with `cti-team sandbox run <folder>/<script>.py`, which uses the folder's
 venv, and the library view with `cti-team sandbox run --tool maco <folder>`. A run has no network and writes only inside
 `<folder>` (and, with `--case <sha256>`, that case's `sandbox/`). The venv works in the sandbox only. The service ignores
 `.venv/` and builds its own environment from `requirements.txt`, which is why every pin must equal the lock.
@@ -43,12 +43,12 @@ The library view (registers the class, fires its `yara_rule`, writes each child 
 mkdir -p <folder>/tests/toy/maco-out
 cti-team sandbox run --tool maco <folder> <folder>/tests/toy/positive.bin --binarydir <folder>/tests/toy/maco-out --pretty
 ```
-(For the template itself, copy the folder under `modules/unpackers/<org>/` first, build its venv the same way, and run from there:
+(For the template itself, copy the folder under `modules/extractors/<org>/` first, build its venv the same way, and run from there:
 the sandbox runs only what lives in `modules/` or in a case.) An external binary the module calls must be in the sandbox
 image to be tested here: `upx`, `innoextract`, `7z`, `cabextract` and `msiextract` are.
 
 ## 2. Write a new unpacker
-Copy this folder to `modules/unpackers/<org>/<familyname>/` (`<familyname>` = the full family name in lowercase, e.g. `arxcrypter`),
+Copy this folder to `modules/extractors/<org>/<familyname>/` (`<familyname>` = the full family name in lowercase, e.g. `arxcrypter`),
 rename the core `unpacker_core.py` to `<familyname>_unpacker.py` and the wrapper `unpacker.py` to `<familyname>_maco_unpacker.py`.
 Wrap the core logic in a class named the family (`class <FamilyName>`, no `author` attribute). Change the `PER-UNPACKER` block in
 the core and the class attributes in the wrapper (keep it cleanly and lightly commented):
@@ -67,7 +67,7 @@ Leave the generic part of the core alone (limits, result contract, `ChildCollect
 `run_as_maco()`: the service and the library rely on them. Replace the three `build_*` functions of `tests/make_fixture.py` with
 your synthetic recipe.
 
-## 3. Code guidelines (what makes it loadable by karton-unpacker)
+## 3. Code guidelines (what makes it loadable by karton-config-extractor)
 | Rule | Why |
 |---|---|
 | Two files: the core (`unpacker_core.py`) with `unpack()`/`extract()` and the CLI, the wrapper (`unpacker.py`) with the class; both importable with no side effect (CLI under `if __name__ == "__main__"` in the core) | the service imports both |
@@ -82,7 +82,7 @@ your synthetic recipe.
 | Tags: return only tags listed in `PARENT_TAGS_ALLOWED`, children get `CHILD_TAGS` | the service reads both lists from the source (never runs it for that) and drops anything else (Rule 1) |
 | No Karton, Docker, MWDB or Redis import, no path like `/app`; settings only from `UNPACKER_*` environment variables | the same file runs on a plain machine |
 | Use libraries (normal imports at the top of the file) rather than re-implementing a parser or cipher; every third-party import is pinned in `requirements.txt`; a library the lab does not use yet is a question for the user first | the service installs `requirements.txt` into the folder's own environment, so an import that is not pinned there fails at start. Libraries already in use: `pefile`, `lief`, `capstone`, `dnfile`, `malduck`, `yara-python`, `yara-x`, `pycryptodome(x)`, `cryptography`, `pyelftools` |
-| An external binary (like `upx`, `innoextract`): find it with `shutil.which` or an `UPX_BINARY`-style variable, run it with a list of arguments, a `timeout=limits.timeout_seconds`, never `shell=True`; it must be in the unpacker image first (the user's change) | the developer never ships a binary; `/tmp` is `noexec` in the service |
+| An external binary (like `upx`, `innoextract`): find it with `shutil.which` or an `UPX_BINARY`-style variable, run it with a list of arguments, a `timeout=limits.timeout_seconds`, never `shell=True`; it must be in the service image first (the user's change) | the developer never ships a binary; `/tmp` is `noexec` in the service |
 | Raise `NotApplicable` for "not mine" (quiet, frequent) and `ExtractionFailed` for "mine but broken" | `not_applicable` gives nothing in the library, `failed` an exception entry logged at WARNING |
 | A name coming from the input is data: give it to `collector.add`, which cleans it; never build a path from it | Rule 1 |
 | Static only, no network, no execution of the input or of a child; no print outside the CLI (use `LOG`) | Rule 0, and stdout stays pure JSON |
@@ -94,7 +94,7 @@ message, parent_tags, child_tags, notes}, binaries=[Binary(datatype="payload", d
 
 ## 4. Use it in a pipeline
 The folder is self-contained. To run it in a configextractor-py based service (for example a
-Karton unpacker service), put it under a folder the service loads, restart the service and read its
+Karton config-extractor service), put it under a folder the service loads, restart the service and read its
 startup line for this parser. That step is the pipeline owner's: nothing in the lab installs it.
 
 What the service adds around your module: the depth gate (`UNPACKER_MAX_DEPTH`, 3), the `unpack_chain` loop check, a total

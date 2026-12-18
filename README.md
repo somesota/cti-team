@@ -93,7 +93,7 @@ the [infra](https://github.com/somesota/infra) stacks:
 | Output | Command, in infra |
 |---|---|
 | A rule file of `cases/<sha256>/yara/` | Copy to `modules/yara/<org>/`, then `make yara` in `mwdb/` |
-| An extractor or an unpacker in `modules/` | `make reload-modules` in `mwdb/` |
+| An extractor or an unpacker in `modules/extractors/` | `make reload-modules` in `mwdb/` |
 | A STIX bundle of `cases/<sha256>/stix/` | Import in OpenCTI, then approval of the draft |
 
 ## 2. Commands
@@ -321,7 +321,7 @@ each tool), `pyproject.toml`.
 | `cases/<sha256>/` | One analysis: `casefile.md` (the report), `traces/` (what each role did and why), `sandbox/` (the developer's scripts and their output), `scratch/` (the reverse engineer's throwaway checks, to delete after the analysis), `hunts/`, `yara/` and `stix/` (the results of `/hunt`, `/yara` and `/stix`) |
 | `opencases/<sha256>/` | What the reverse-engineering tools keep for a case: Ghidra projects (`ghidra/`), renamed or patched .NET copies (`repythonnet/`). Never versioned, deleted by hand |
 | `sandbox-env/` | What the sandbox image is built from, and the venv of the STIX scripts |
-| `modules/` | Config extractors and unpackers of the families, and the rule files installed in a triage pipeline |
+| `modules/` | `extractors/`: the config extractors and unpackers of the families, one folder per family. `yara/`: the rule files installed in a triage pipeline |
 | `registry/` | The family record (written by the user), tags and dated decisions |
 | `pirs/` | Permanent PIRs: the standing questions followed across cases and reports, one file each (`/pirs`) |
 | `overrides/` | A local version of a role, a skill or a tool profile. It replaces the product's |

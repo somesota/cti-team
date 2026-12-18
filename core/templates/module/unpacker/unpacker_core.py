@@ -2,7 +2,7 @@
 """Unpacker core (TEMPLATE: a toy format stands in for a real packer). Static only: reads bytes, never runs the input (Rule 0).
 
 The standalone unpacker: the logic and the command line, standard library plus the libraries pinned in requirements.txt. The MACO wrapper beside it
-(``unpacker.py``) imports ``unpack`` and exposes the class; the lab's ``karton-unpacker`` service loads that class. This
+(``unpacker.py``) imports ``unpack`` and exposes the class; the lab's ``karton-config-extractor`` service loads that class. This
 file runs anywhere:
 
     cti-team sandbox run <folder>/unpacker_core.py <file> --output-dir <dir> [--verbose]      (in the lab; plain `python -I` elsewhere)
@@ -17,7 +17,7 @@ Exit codes: 0 unpacked (at least one child written), 10 identified (parent tags 
 (not this packer, nothing written), 12 refused (a guard stopped it: size, caps), 13 failed (tool error, timeout),
 2 usage or unreadable input.
 
-To make a new unpacker: copy this folder to ``modules/unpackers/<org>/<folder>-unpacker/``, then change the block marked
+To make a new unpacker: copy this folder to ``modules/extractors/<org>/<familyname>/``, then change the block marked
 "PER-UNPACKER" here (constants, ``extract()``, ``describe_tool()``) and the MACO class attributes in ``unpacker.py``.
 Rules: README.md in this folder.
 """

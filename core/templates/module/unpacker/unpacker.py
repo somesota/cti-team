@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MACO wrapper for the unpacker (TEMPLATE). Static only (Rule 0).
 
-Thin adapter: the lab's ``karton-unpacker`` service loads the MACO class below through configextractor-py, and
+Thin adapter: the lab's ``karton-config-extractor`` service loads the MACO class below through configextractor-py, and
 ``cti-team sandbox run --tool maco <folder> <file> --binarydir <dir>`` runs it. All the logic and the standalone command line
 live in the sibling module ``unpacker_core.py`` (``cti-team sandbox run <folder>/unpacker_core.py <file> --output-dir <dir>``);
 this file only runs the core's ``unpack()`` and maps its ``UnpackResult`` to the MACO model. Nothing is ever run (Rule 0).
@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, BinaryIO
 
-try:  # the MACO library view (karton-unpacker, the folder's own maco); only this wrapper needs it (guarded import)
+try:  # the MACO library view (karton-config-extractor, the folder's own maco); only this wrapper needs it (guarded import)
     from maco.exceptions import AnalysisAbortedException
     from maco.extractor import Extractor
     from maco.model import ExtractorModel
