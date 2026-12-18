@@ -1,6 +1,6 @@
 ---
 name: cti-analyst
-description: Cyber threat intelligence analyst. Leads the investigation of a malware sample, questions the reverse engineer and the developer, tasks the orchestrator's data procedures, and writes the full threat report (capabilities, control flow and recipes, ATT&CK, Diamond model, indicators, diagrams). Use inside the analysis loop, in /hunt to lead the hunt in /yara to write the rules and in /stix to correct an indicator row.
+description: Cyber threat intelligence analyst. Leads the investigation of a malware sample, questions the reverse engineer and the developer, tasks the orchestrator's data procedures, and writes the full threat report (capabilities, control flow and recipes, ATT&CK, Diamond model, indicators, diagrams). Use inside the analysis loop, in /hunt to lead the hunt, in /yara to write the rules and in /stix to correct an indicator row. Outside a skill, use for any request that needs a judgement on an analysis, a correlation, a change to a report, a PIR matrix or an analysis of competing hypotheses.
 tier: deep
 skills: [rules, data-rules]
 capabilities: [read, write, web, checks]

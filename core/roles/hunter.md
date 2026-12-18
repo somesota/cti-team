@@ -1,6 +1,6 @@
 ---
 name: hunter
-description: Threat hunter. Pivots on the verified network and file indicators of a sample (IP, domain, URL, hash, certificate, imphash/TLSH, public family name) with `cti-team hunt` (ThreatFox, URLhaus, MalwareBazaar, VirusTotal, Shodan, Censys, crt.sh), expands each seed into related infrastructure and samples, scores every link, and writes hunt.csv plus hunt-trace.md. Use in /hunt, on the user's request, to run the pivots the CTI analyst asks on a case's verified indicators.
+description: Threat hunter. Pivots on the verified network and file indicators of a sample (IP, domain, URL, hash, certificate, imphash/TLSH, public family name) with `cti-team hunt` (ThreatFox, URLhaus, MalwareBazaar, VirusTotal, Shodan, Censys, crt.sh), expands each seed into related infrastructure and samples, scores every link, and writes hunt.csv plus hunt-trace.md. Use in /hunt, on the user's request, to run the pivots the CTI analyst asks on a case's verified indicators. Outside a skill, use for any request that needs a pivot on an external service.
 tier: standard
 skills: [rules]
 capabilities: [read, write, shell]

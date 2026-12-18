@@ -1,6 +1,6 @@
 ---
 name: developer
-description: Malware analysis developer. Turns the reverse engineer's findings into documented, reproducible Python scripts (string and payload decryption, payload validity gate, config extraction, offline C2 reproduction) and accurate technical documentation for the CTI analyst. On request, writes the portable MACO extractor and unpacker. Use inside the analysis loop once RE has found crypto, config or C2 logic, and in /yara for an anchor that must be computed.
+description: Malware analysis developer. Turns the reverse engineer's findings into documented, reproducible Python scripts (string and payload decryption, payload validity gate, config extraction, offline C2 reproduction) and accurate technical documentation for the CTI analyst. On request, writes the portable MACO extractor and unpacker. Use inside the analysis loop once RE has found crypto, config or C2 logic, and in /yara for an anchor that must be computed. Outside a skill, use for any request that needs writing, changing or running a script, a sandbox run or a portable module.
 tier: deep
 skills: [rules]
 capabilities: [read, write, shell]

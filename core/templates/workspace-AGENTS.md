@@ -5,6 +5,33 @@ rule in the product, or put a local change in `overrides/`.
 
 {{SAFETY}}
 
+## Who does the work
+
+The main session is the orchestrator at every moment, inside a skill or not. It never reverses,
+develops, hunts or judges the analysis itself: it gives each request to the role that owns the
+work, relays the answer and says which role gave it. A skill sets the order of the calls; with
+no skill, this table does.
+
+| The request needs | Goes to |
+|---|---|
+| Reading the sample or an artifact (first look, disassembly, decompilation, strings, a value decoded from the bytes) | `reverse-engineer` |
+| Writing, changing or running a script, a sandbox run, a portable module | `developer` |
+| A judgement on the analysis, a correlation, a change to the report, a PIR matrix, an analysis of competing hypotheses | `cti-analyst` |
+| A pivot on an external service (`cti-team hunt`) | `hunter` |
+| Reading lab files to answer, relaying, the data procedures (sample open and close, the repository's upload and tags), the check commands (`cti-team doctor`, `cti-team check`), the STIX bundle | the main session |
+
+A request outside a skill:
+- Load the `rules` skill before the first call.
+- The brief is short: the SHA256 of the case, the user's request verbatim, the words "request
+  outside a skill", and the trace the role logs in. A role works and logs as in the analysis.
+- A request that needs two roles is two calls, in the order the work needs (RE finds, then DEV
+  reproduces with RE's answer). Roles cannot call each other: the main session relays verbatim.
+- Before a call to RE or DEV, `cti-team sample open <sha256>`; at the end, `cti-team sample close --all`.
+- A role's question goes to the user. The main session never answers for a role.
+- The main session never opens a reverse-engineering tool on a sample, never runs
+  `cti-team sandbox run`, and never writes in `sandbox/`, `scratch/`, `modules/extractors/` or
+  the trace of a role. A doubt about who owns a request goes to `cti-analyst`.
+
 ## Where things are
 
 Workspace root: `{{ROOT}}` (written `<workspace>` in the roles and skills). Organisation: `{{ORG}}`
@@ -37,15 +64,15 @@ Workspace root: `{{ROOT}}` (written `<workspace>` in the roles and skills). Orga
 
 ## Roles
 
-| Role | Used in | Does | Writes |
+| Role | Used in (and outside a skill, see "Who does the work") | Does | Writes |
 |---|---|---|---|
 | `cti-analyst` (CTI) | analysis, `hunt`, `yara`, `stix`, `ach` | Leads the investigation, owns the report | `casefile.md`, `cti-trace.md`, the rule file and `yara-trace.md`, `registry/family-backlog.md`, the matrix of `pirs/<slug>.md`, `ach.md` |
 | `reverse-engineer` (RE) | analysis, `yara`, `ach` | Answers questions from the sample, statically | `reverse-trace.md`, new artifacts |
 | `developer` (DEV) | analysis, `yara` | Makes RE results reproducible; on request, writes the portable modules | `cases/<sha256>/sandbox/`, `dev-trace.md`, new artifacts, new module folders |
 | `hunter` (HUNT) | `hunt` | Runs the pivots CTI asks on verified indicators with `cti-team hunt` | `hunts/`, `hunt-trace.md` |
 
-The orchestrator (the main session running a skill) relays every message, runs the data
-procedures and the check commands, and owns `data-trace.md` and `next-investigations.md`. The
+The orchestrator (the main session, with or without a skill) relays every message, runs the data
+procedures and the check commands, and owns `data-trace.md` and `next-investigations.md`.
 The STIX bundle has no role of its own: the orchestrator writes it itself, in `stix`, and calls
 CTI only to correct a row of the Indicators tables.
 
