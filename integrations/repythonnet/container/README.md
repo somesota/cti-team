@@ -56,10 +56,13 @@ upstream `dll/` folder (dnlib, ILSpy and dnSpy libraries, each under its own lic
 cti-team repythonnet start             # start, wait until it answers
 cti-team repythonnet status            # running or stopped, what is loaded, the copies kept
 cti-team repythonnet stop              # refused while a binary is loaded
+cti-team repythonnet purge             # delete the volume; refused while the server runs
 ```
 
 `cti-team sample close --all`, the end of a phase, stops it too when nothing is loaded.
-`docker compose down -v` in this folder is the only thing that deletes the volume.
+The volume holds what the server wrote: uploads and saved binaries, sample-derived programs in plain form.
+Only `cti-team repythonnet purge` deletes it, and only you run it. The copies kept in
+`opencases/<case sha256>/repythonnet/` are not in the volume: they stay.
 
 A server started from an earlier version of this recipe (always on, port on `127.0.0.1:8001`,
 outbound access) is not replaced by `start`: remove it once with `docker compose down` from the

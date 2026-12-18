@@ -30,7 +30,8 @@ Traps:
 - A stop keeps what the server wrote (uploads, files saved by `pythonnet_save_binary`) and drops
   what is only loaded. `cti-team repythonnet stop` refuses while a binary is loaded: save if you
   renamed or patched, unload, then stop. Never use `--force` on a binary another role loaded,
-  and never stop the container another way.
+  and never stop the container another way. Never run `cti-team repythonnet purge`: deleting the
+  server's volume is the user's.
 - Paths given to the tools are paths inside the server, not workspace paths.
 - An extracted resource is a derived artifact: store it with `cti-team sample add` before anyone
   else uses it, and never run it.

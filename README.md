@@ -129,6 +129,7 @@ Run from the workspace. Every command has `--help`.
 | `cti-team sample add\|open\|close\|status` | Stores a file, opens a plain working copy, closes it |
 | `cti-team ghidra build\|open\|close\|status` | Ghidra headless in a container, one program at a time |
 | `cti-team repythonnet build\|start\|stop\|status` | RePythonNET in a container, started for an analysis. `stop` is refused while a binary is loaded |
+| `cti-team repythonnet purge` | Deletes the Docker volume of RePythonNET (its uploads and saved binaries). Refused while the server runs; the copies kept in `opencases/` stay |
 | `cti-team repythonnet save\|load` | Keeps a renamed or patched .NET copy with its case, and loads it back |
 | `cti-team sandbox build\|run\|venv\|status` | Runs a script or a static tool on sample data in a container (section 2.3) |
 | `cti-team hunt <provider>` | Queries VirusTotal, ThreatFox, URLhaus, MalwareBazaar, Shodan, Censys, Joe Sandbox or crt.sh |

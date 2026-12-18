@@ -73,6 +73,8 @@ def server(layout, monkeypatch):
 
     def fake_compose(profile, environment, *arguments, **options):
         state["calls"].append((arguments, environment))
+        if "--volumes" in arguments:
+            state["volume"] = False
         state["running"] = arguments[0] == "up"
         return subprocess.CompletedProcess(arguments, 0, "", "")
 
@@ -80,6 +82,7 @@ def server(layout, monkeypatch):
     monkeypatch.setattr(repythonnet, "compose", fake_compose)
     monkeypatch.setattr(repythonnet, "image_present", lambda profile: True)
     monkeypatch.setattr(repythonnet, "running", lambda: state["running"])
+    monkeypatch.setattr(repythonnet, "volume_present", lambda: state.get("volume", False))
     monkeypatch.setattr(repythonnet, "mcp_answers", lambda url: state["running"])
     monkeypatch.setattr(repythonnet, "sessions", lambda layout: state["sessions"] if state["running"] else None)
     return state
@@ -124,6 +127,18 @@ def test_stop_with_nothing_loaded_keeps_the_volume(layout, server):
     assert repythonnet.run(action("stop"), layout) == 0
     assert server["calls"] == [(("down",), {})]                      # never `down -v`: the volume stays
     assert repythonnet.run(action("stop"), layout) == 0              # not running: nothing to check
+
+
+def test_purge_deletes_the_volume_only_while_the_server_is_stopped(layout, server, capsys):
+    server.update(running=True, sessions=[], volume=True)
+    assert repythonnet.run(action("purge"), layout) == 1
+    assert "REFUSED" in capsys.readouterr().out and server["volume"] and server["calls"] == []
+    server.update(running=False)
+    assert repythonnet.run(action("purge"), layout) == 0
+    assert server["calls"][-1][0] == ("down", "--volumes") and not server["volume"]
+    assert "deleted" in capsys.readouterr().out
+    assert repythonnet.run(action("purge"), layout) == 0             # no volume: nothing to delete
+    assert server["calls"][-1][0] == ("down",) and "nothing to delete" in capsys.readouterr().out
 
 
 def test_closing_every_sample_stops_the_server_only_when_nothing_is_loaded(layout, server, monkeypatch, capsys):

@@ -6,6 +6,9 @@
     cti-team repythonnet stop [--force]      stop the server. Refused while a binary is loaded: its
                                              renames and patches live in the server's memory. Save
                                              and unload first, or --force to drop them
+    cti-team repythonnet purge               delete the server's Docker volume: every upload and every
+                                             binary it saved. Refused while the server runs. The copies
+                                             kept in opencases/ are not in the volume: they stay
     cti-team repythonnet build [--source DIR]
                                              build the local image. Docker fetches
                                              SEKOIA-IO/RePythonNET-MCP at the pinned commit; with
@@ -21,7 +24,8 @@
 
 The container has no outbound network and no published port: the workstation reaches it at its
 own address. What it wrote (uploads, saved binaries) stays in its Docker volume across stops; what
-is only loaded does not.
+is only loaded does not. Only `purge` deletes the volume, and only the analyst runs it: the guard
+refuses it to the assistant.
 
 A kept copy is a sample-derived program: it is never written as a plain file. It is stored like a
 sample (zip, one entry named by its SHA256, password `infected`) and goes back to the server from
@@ -56,6 +60,7 @@ SERVER_PROJECTS = "/data/pythonnet_projects/"      # the only folder the server 
 MAX_BYTES = 512 * 1024 * 1024
 TIMEOUT_SECONDS = 120
 CONTAINER = "repythonnet-mcp"                      # the same name as in container/compose.yaml
+VOLUME = "repythonnet-mcp_pythonnet_projects"      # the compose project's name, then the volume's (compose.yaml)
 MCP_PORT = 8001                                    # the server's port in the container (its Dockerfile)
 BUILD_COMPOSE = "compose.build.yaml"               # beside the compose file: how the image is built
 DOCKER_SECONDS = 60
@@ -75,6 +80,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     stopping = actions.add_parser("stop", help="stop the server, unless a binary is still loaded")
     stopping.add_argument("--force", action="store_true", help="stop even if a binary is loaded: its unsaved "
                                                                 "renames and patches are lost")
+    actions.add_parser("purge", help="delete the server's Docker volume (uploads, saved binaries)")
     building = actions.add_parser("build", help="build the local image")
     building.add_argument("--source", metavar="DIR",
                           help="your checkout of SEKOIA-IO/RePythonNET-MCP at the pinned commit, instead of the fetch")
@@ -121,6 +127,14 @@ def running() -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     return answer.returncode == 0 and answer.stdout.strip() == "true"
+
+
+# Whether the server's volume exists; None when docker itself does not answer.
+def volume_present() -> bool | None:
+    try:
+        return docker("volume", "inspect", "--format", "{{.Name}}", VOLUME).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return None
 
 
 def compose(profile: Profile, environment: dict[str, str], *arguments: str,
@@ -219,6 +233,25 @@ def stop(layout: Layout, profile: Profile, force: bool = False) -> tuple[bool, s
     if loaded is None:
         return True, "the .NET server (it did not answer: no check of loaded binaries)"
     return True, "the .NET server (nothing was loaded)"
+
+
+# Delete the server's volume: what it wrote, sample-derived programs in plain form. Returns (done, message).
+#
+# Refused while the server runs: a role may be working in it. The copies kept with the cases
+# (opencases/<case sha256>/repythonnet/) are files of the workspace, not of the volume.
+def purge(profile: Profile) -> tuple[bool, str]:
+    if running():
+        return False, "the .NET server is running: stop it first (cti-team repythonnet stop)"
+    present = volume_present()
+    if present is None:
+        return False, "docker does not answer"
+    if not present:
+        compose(profile, {}, "down")                     # a stopped container may be left over
+        return True, f"nothing to delete: no volume {VOLUME}"
+    removed = compose(profile, {}, "down", "--volumes")
+    if removed.returncode != 0 or volume_present():
+        return False, f"the volume {VOLUME} was not deleted: {removed.stderr.strip()[-300:]}"
+    return True, f"the volume {VOLUME} (uploads and saved binaries of the server); the copies kept in opencases/ stay"
 
 
 def run_start(arguments: argparse.Namespace, layout: Layout, profile: Profile) -> int:
@@ -386,6 +419,8 @@ def run_status(layout: Layout) -> int:
         else:
             print("server    " + ("starting, not answering yet" if running() else
                                   "stopped (cti-team repythonnet start)"))
+        print("volume    " + {True: f"{VOLUME} (uploads and saved binaries; cti-team repythonnet purge deletes it)",
+                              False: "none", None: "docker does not answer"}[volume_present()])
     total = 0
     for case in opencases.cases(layout):
         copies, known = kept(layout, case), names(layout, case)
@@ -406,7 +441,7 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
         print("error: the `dotnet` slot of this workspace is not filled by a server with an `upload_url` "
               "(see [tools] in cti-team.toml, and `cti-team doctor`)", file=sys.stderr)
         return 2
-    if arguments.action in ("start", "stop", "build"):
+    if arguments.action in ("start", "stop", "build", "purge"):
         if not isinstance(profile.data.get("container"), dict):
             print(f"error: `{profile.name}` is not a server that cti-team starts (no [container] in its profile)",
                   file=sys.stderr)
@@ -419,6 +454,10 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
                 return run_start(arguments, layout, profile)
             if arguments.action == "build":
                 return run_build(arguments, profile)
+            if arguments.action == "purge":
+                done, message = purge(profile)
+                print(f"{'deleted ' if done else 'REFUSED '} {message}")
+                return 0 if done else 1
             stopped, message = stop(layout, profile, arguments.force)
             print(f"{'stopped ' if stopped else 'REFUSED '} {message}")
             return 0 if stopped else 1
