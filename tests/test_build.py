@@ -51,10 +51,15 @@ def test_build_writes_roles_skills_and_denies(workspace):
     permissions = settings["permissions"]
     assert "mcp__ghidra__run_script" in permissions["deny"] and "Read(/secrets/**)" in permissions["deny"]
     assert "mcp__mwdb__mwdb_search" in permissions["allow"] and "mcp__ghidra__rename_function" in permissions["allow"]
-    assert "mcp__mwdb__mwdb_upload_sample" in permissions["ask"]             # a shared platform asks before a change
     assert "mcp__opencti__execute_graphql_query" in permissions["allow"]     # reading a shared platform never asks
-    assert "mcp__mwdb__mwdb_download_sample" in permissions["ask"]           # a download brings a sample in: it asks
-    assert not set(permissions["allow"]) & (set(permissions["ask"]) | set(permissions["deny"]))
+    # A change to a shared platform, a download and an admin tool get no rule: the assistant asks by default and
+    # keeps the user's "always allow" answer. An `ask` rule would override that answer.
+    assert "ask" not in permissions
+    listed = set(permissions["allow"]) | set(permissions["deny"])
+    for tool in ("mcp__mwdb__mwdb_upload_sample", "mcp__mwdb__mwdb_add_tag", "mcp__mwdb__mwdb_download_sample",
+                 "mcp__ghidra__delete_project_file"):
+        assert tool not in listed
+    assert not set(permissions["allow"]) & set(permissions["deny"])
     assert "guard --hook" in json.dumps(settings["hooks"])
     reverse = (workspace / ".claude" / "agents" / "reverse-engineer.md").read_text()
     assert ".claude/references/re-first-look-native.md" in reverse and "<references>" not in reverse

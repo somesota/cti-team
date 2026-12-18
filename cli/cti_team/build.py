@@ -197,21 +197,22 @@ def settings(profiles: dict[str, Profile]) -> dict:
             "Read(.env)", "Read(**/.env)", "Read(**/*.env)", "Read(**/.env.*)",
             "Bash(git commit *)", "Bash(git push *)"]
     # Tools of the integrations, by effect: reading never asks (the `reads` of a shared platform
-    # included: a query), a change to a shared platform asks,
-    # project and deletion tools ask, what runs code or contacts a host is denied.
-    ask = []
+    # included: a query), what runs code or contacts a host is denied. A change to a shared
+    # platform and the project and deletion tools (`admin`) get no rule: the assistant asks by
+    # default and the user's "always allow" answer is kept. An `ask` rule would win over that
+    # answer and repeat the question forever.
     for profile in profiles.values():
         def named(*effects: str, profile: Profile = profile) -> list[str]:
             return [f"mcp__{profile.server}__{name}" for name in profile.tools_of(*effects)]
         allow += named("static")
         for tool in named("writes"):
             reads = tool.rsplit("__", 1)[1] in profile.reads_without_asking
-            (ask if profile.writes_permission == "ask" and not reads else allow).append(tool)
-        ask += named("admin")
+            if profile.writes_permission != "ask" or reads:
+                allow.append(tool)
         deny += named(*DENIED_EFFECTS)
     return {
         "_generated_by": MARKER,
-        "permissions": {"allow": allow, "ask": ask, "deny": deny},
+        "permissions": {"allow": allow, "deny": deny},
         "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "cti-team guard --hook claude-code"}]}]},
     }

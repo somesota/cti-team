@@ -10,7 +10,9 @@ the shell, deny `secrets/`, and a hook passes every shell command to `cti-team g
 functions of each tool follow their class in its profile: reading is allowed (an OpenCTI
 query included, `[permissions] reads`), a change to a shared platform
 (`[permissions] writes = "ask"` in the MWDB and OpenCTI profiles) and every `admin`
-function ask first, what runs code or contacts a host is denied.
+function ask first, what runs code or contacts a host is denied. The functions that ask have no rule in
+the built settings: the assistant asks by default, and the answer "always allow" is kept in
+`.claude/settings.local.json`, which `cti-team build` never touches.
 
 | File here | Purpose |
 |---|---|
