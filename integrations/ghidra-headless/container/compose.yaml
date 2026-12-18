@@ -13,7 +13,7 @@ services:
       args:
         JDK_IMAGE: ${GHIDRA_JDK_IMAGE:-eclipse-temurin:25-jdk-noble}
     image: local/ghidra-headless-mcp:${GHIDRA_IMAGE_TAG:-latest}
-    container_name: cti-team-ghidra
+    container_name: ${GHIDRA_CONTAINER:-cti-team-ghidra}   # a session adds its id (`cti-team session`)
     user: "${GHIDRA_UID:-1000}:${GHIDRA_GID:-1000}"
     environment:
       GHIDRA_PROGRAM: ${GHIDRA_PROGRAM:-}

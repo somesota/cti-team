@@ -350,6 +350,8 @@ class Guard:
             return "runs a sample (Rule 0)"
         if base == "cti-team" and arguments[:2] == ["repythonnet", "purge"]:
             return "deletes the volume of the .NET server; only the user runs it, in their own terminal"
+        if base == "cti-team" and arguments[:1] == ["session"] and "--list" not in arguments:
+            return "starts an assistant session; only the user runs it, in their own terminal"
         if program in SHELL_SOURCES and arguments and self.is_sample_path(arguments[0]):
             return "sources a sample in the shell (Rule 0)"
         if base in RUNNERS:

@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 from cti_team._lib import samplestore as store
+from cti_team._lib import sessions
 from cti_team._lib.layout import Layout
 
 EXTRACT_FOLDER = ("sandbox", "out", "extract")
@@ -81,6 +82,8 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
                 fail(str(error))
                 continue
             print(f"{'stored' if new else 'known '}  samples/{sha256}.zip")
+            if path.resolve().parent == (samples / store.OPEN_FOLDER).resolve():
+                sessions.note_sample(sha256, True)       # an open copy this session brought in itself
         return 1 if failures else 0
 
     if arguments.action == "open":
@@ -88,6 +91,7 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
             try:
                 sha256 = store.resolve(samples, prefix)
                 target = store.open_sample(samples, sha256)
+                sessions.note_sample(sha256, True)
                 print(f"open    {target.relative_to(layout.root)}")
                 packed = extract_folder(layout, sha256).with_suffix(".zip")
                 if packed.is_file() and not extract_folder(layout, sha256).exists():
@@ -104,6 +108,13 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
         open_folder = samples / store.OPEN_FOLDER
         names = sorted(path.name for path in open_folder.iterdir()) if open_folder.is_dir() else []
         names += [path.parents[2].name for path in unpacked_folders(layout)]
+        # Two sessions in one workspace: `--all` is the end of this session's phase, never of the other's.
+        mine, elsewhere = sessions.opened(), sessions.opened_elsewhere(layout.root)
+        if mine is not None:
+            names = [name for name in names if name in mine]
+        for name in dict.fromkeys(name for name in names if name in elsewhere):
+            print(f"left    samples/open/{name[:12]}... (open in another session)")
+        names = [name for name in names if name not in elsewhere]
     elif arguments.sha256:
         names = arguments.sha256
     else:
@@ -144,6 +155,7 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
                 served = None
             if store.close_sample(samples, sha256):
                 print(f"closed  samples/open/{sha256[:12]}...")
+            sessions.note_sample(sha256, False)
             folder = extract_folder(layout, sha256)
             if folder.is_dir():
                 store.pack_folder(folder, folder.with_suffix(".zip"))

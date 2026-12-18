@@ -35,12 +35,12 @@ import sys
 import time
 from pathlib import Path
 
-from cti_team._lib import containers, opencases
+from cti_team._lib import containers, opencases, sessions
 from cti_team._lib import samplestore as store
 from cti_team._lib.layout import Layout
 from cti_team._lib.profiles import Profile, selected_profiles
 
-CONTAINER = "cti-team-ghidra"
+CONTAINER = "cti-team-ghidra"                      # and the compose project; a session adds its id
 DONE_FILE = "/tmp/cti-team-ghidra-done"            # the same path as in container/entrypoint.sh
 LANGUAGE = re.compile(r"^[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+){2,3}$")      # x86:LE:64:default
 ADDRESS = re.compile(r"^0x[0-9a-fA-F]{1,16}$")
@@ -129,6 +129,11 @@ def docker(*arguments: str, timeout: int = DOCKER_SECONDS) -> subprocess.Complet
     return subprocess.run(["docker", *arguments], capture_output=True, text=True, timeout=timeout)
 
 
+# The container of this session (`cti-team session`), or the workspace's one outside a session.
+def container_name() -> str:
+    return CONTAINER + sessions.suffix()
+
+
 # Whether the local image exists; None when docker itself does not answer.
 def image_present(profile: Profile) -> bool | None:
     if not shutil.which("docker"):
@@ -144,7 +149,7 @@ def image_present(profile: Profile) -> bool | None:
 def open_program() -> str | None:
     try:
         answer = docker("inspect", "--format",
-                        "{{.State.Running}}{{range .Config.Env}}\n{{.}}{{end}}", CONTAINER)
+                        "{{.State.Running}}{{range .Config.Env}}\n{{.}}{{end}}", container_name())
     except (OSError, subprocess.TimeoutExpired):
         return None
     lines = answer.stdout.splitlines()
@@ -160,13 +165,14 @@ def compose(profile: Profile, environment: dict[str, str], *arguments: str,
             timeout: int = 300, capture: bool = True) -> subprocess.CompletedProcess:
     file = profile.folder / str(profile.data["container"]["compose"])
     arguments = tuple(str(file.with_name(word)) if word == LOCAL_COMPOSE else word for word in arguments)
-    return subprocess.run(["docker", "compose", "-f", str(file), *arguments], capture_output=capture,
-                          text=True, timeout=timeout, env={**os.environ, **environment})
+    name = container_name()
+    return subprocess.run(["docker", "compose", "-f", str(file), "-p", name, *arguments], capture_output=capture,
+                          text=True, timeout=timeout, env={**os.environ, "GHIDRA_CONTAINER": name, **environment})
 
 
 def last_log_lines(count: int = 15) -> str:
     try:
-        answer = docker("logs", "--tail", str(count), CONTAINER)
+        answer = docker("logs", "--tail", str(count), container_name())
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return (answer.stdout + answer.stderr).strip()
@@ -178,14 +184,14 @@ def close(profile: Profile) -> tuple[bool, str]:
     if program is None:
         compose(profile, {}, "down")                     # a stopped container may be left over
         return True, "nothing was open"
-    docker("exec", CONTAINER, "touch", DONE_FILE)        # the server saves and ends when it sees it
+    docker("exec", container_name(), "touch", DONE_FILE)        # the server saves and ends when it sees it
     deadline = time.monotonic() + CLOSE_SECONDS
     while time.monotonic() < deadline and open_program() is not None:
         time.sleep(1)
     clean = open_program() is None
     if clean:
         try:
-            code = docker("inspect", "--format", "{{.State.ExitCode}}", CONTAINER).stdout.strip()
+            code = docker("inspect", "--format", "{{.State.ExitCode}}", container_name()).stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
             code = "?"
         clean = code == "0"

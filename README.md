@@ -126,6 +126,7 @@ Run from the workspace. Every command has `--help`.
 | `cti-team init <folder> --org NAME` | Creates a workspace. Run again, it only adds what is missing |
 | `cti-team doctor` | Checks the workspace, the `noexec` mount, the images and the tools. Read-only |
 | `cti-team build` | Regenerates the assistant files after a change in `cti-team.toml` or `overrides/` |
+| `cti-team session` | Starts the assistant with its own Ghidra and RePythonNET addresses, for a second analysis at the same time in the same workspace. `--list` shows the sessions running |
 | `cti-team sample add\|open\|close\|status` | Stores a file, opens a plain working copy, closes it |
 | `cti-team ghidra build\|open\|close\|status` | Ghidra headless in a container, one program at a time |
 | `cti-team repythonnet build\|start\|stop\|status` | RePythonNET in a container, started for an analysis. `stop` is refused while a binary is loaded |
@@ -289,6 +290,13 @@ after use:
 |---|---|---|---|
 | Ghidra | `cti-team ghidra open <sha256>`, one program at a time | `cti-team ghidra close` saves the program | `172.31.88.2:8080` |
 | RePythonNET | `cti-team repythonnet start`, for an analysis | `cti-team repythonnet stop`, refused while a binary is loaded | `172.31.88.10:8001` |
+
+Two analyses at the same time in one workspace: start each one with `cti-team session`, not with
+the assistant's own command. A session started that way claims a free address for each tool, its
+containers carry its id, and `cti-team sample close --all` closes only the samples it opened. When
+it ends, what it left is cleaned: a program still open in Ghidra is saved and closed, the .NET
+server is stopped and its volume deleted. Two sessions started the usual way share the addresses
+above: when both reverse at once, one closes the program of the other.
 
 Each container is alone on an internal Docker network: it has no outbound access and publishes
 no port. The workstation reaches it at the container's own address, which is why Linux is

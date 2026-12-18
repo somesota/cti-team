@@ -29,6 +29,9 @@ workarounds = false                    # append adapters/<assistant>/overlays/ t
 # python = "3.12"                      # the image's Python: your pipeline image's version
 # network = true                       # give every run a network (default: none)
 
+[sessions]                             # `cti-team session`: a second analysis at the same time in this workspace
+# range = "172.31.88.0/24"             # where each session takes the addresses of its own containers
+
 [safety]
 require_noexec = true                  # `cti-team doctor` fails while samples/ is not on a noexec mount
 

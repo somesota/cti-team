@@ -8,7 +8,7 @@ name: repythonnet-mcp
 services:
   repythonnet-mcp:
     image: local/repythonnet-mcp:1056cfd
-    container_name: repythonnet-mcp
+    container_name: ${PYTHONNET_CONTAINER:-repythonnet-mcp}   # a session adds its id (`cti-team session`)
     # No way out and no published port: the server is alone on an internal network, and the
     # workstation reaches it at this address (Docker cannot publish a port of such a network).
     # `cti-team repythonnet start` reads the address from the tool's url (profile.toml, cti-team.toml).

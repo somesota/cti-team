@@ -91,12 +91,17 @@ class Profile:
         path = self.folder / "usage.md"
         return path.read_text(encoding="utf-8") if path.is_file() else ""
 
-    # A value of the profile's [mcp] table, overridden by cti-team.toml [tools.<name>].
-    def setting(self, layout: Layout, key: str, default=None):
+    # A value of the profile's [mcp] table, overridden by cti-team.toml [tools.<name>]. In a session
+    # started by `cti-team session`, a url names the address that session claimed for the tool;
+    # `session=False` gives the workspace's own value (what `.mcp.json` holds).
+    def setting(self, layout: Layout, key: str, default=None, session: bool = True):
         override = layout.config.get("tools", {}).get(self.name, {})
-        if isinstance(override, dict) and key in override:
-            return override[key]
-        return self.data["mcp"].get(key, default)
+        value = override[key] if isinstance(override, dict) and key in override else self.data["mcp"].get(key, default)
+        if session and key in ("url", "upload_url"):
+            from cti_team._lib import sessions
+
+            return sessions.with_address(self.name, value)
+        return value
 
 
 def load_slots() -> dict[str, dict]:

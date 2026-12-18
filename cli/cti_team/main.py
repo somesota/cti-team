@@ -21,6 +21,7 @@ COMMANDS = {
     "hunt": ("cti_team.hunt", "query a threat-intelligence provider with the workspace keys"),
     "repythonnet": ("cti_team.repythonnet",
                     "RePythonNET in a container: start, stop, build; save and load a renamed or patched copy"),
+    "session": ("cti_team.session", "start an assistant session with its own reverse-engineering containers"),
     "mcp": ("cti_team.mcp", "start the tool server of an integration with its keys"),
     "upgrade": ("cti_team.upgrade", "bring the workspace's file names to the current version (dry run unless --apply)"),
     "migrate-v1": ("cti_team.migrate_v1", "rebuild a workspace from a v1 lab tree (copy only)"),

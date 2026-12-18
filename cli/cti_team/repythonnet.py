@@ -51,6 +51,7 @@ from pathlib import Path
 
 from cti_team._lib import containers, opencases
 from cti_team._lib import samplestore as store
+from cti_team._lib import sessions as claims  # `sessions()` here lists the server's loaded binaries
 from cti_team._lib.layout import Layout
 from cti_team._lib.profiles import Profile, selected_profiles
 
@@ -59,8 +60,8 @@ LOG_NAME = "saved.tsv"
 SERVER_PROJECTS = "/data/pythonnet_projects/"      # the only folder the server lets a file be fetched from
 MAX_BYTES = 512 * 1024 * 1024
 TIMEOUT_SECONDS = 120
-CONTAINER = "repythonnet-mcp"                      # the same name as in container/compose.yaml
-VOLUME = "repythonnet-mcp_pythonnet_projects"      # the compose project's name, then the volume's (compose.yaml)
+CONTAINER = "repythonnet-mcp"                      # and the compose project; a session adds its id
+VOLUME = "pythonnet_projects"                      # in compose.yaml; Docker names it <project>_<this>
 MCP_PORT = 8001                                    # the server's port in the container (its Dockerfile)
 BUILD_COMPOSE = "compose.build.yaml"               # beside the compose file: how the image is built
 DOCKER_SECONDS = 60
@@ -120,10 +121,20 @@ def image_present(profile: Profile) -> bool | None:
     return answer.returncode == 0
 
 
+# The container of this session (`cti-team session`), or the workspace's one outside a session.
+def container_name() -> str:
+    return CONTAINER + claims.suffix()
+
+
+# The volume of that container: a session has its own, deleted when the session ends.
+def volume_name() -> str:
+    return f"{container_name()}_{VOLUME}"
+
+
 # Whether the container runs (it may not answer yet).
 def running() -> bool:
     try:
-        answer = docker("inspect", "--format", "{{.State.Running}}", CONTAINER)
+        answer = docker("inspect", "--format", "{{.State.Running}}", container_name())
     except (OSError, subprocess.TimeoutExpired):
         return False
     return answer.returncode == 0 and answer.stdout.strip() == "true"
@@ -132,7 +143,7 @@ def running() -> bool:
 # Whether the server's volume exists; None when docker itself does not answer.
 def volume_present() -> bool | None:
     try:
-        return docker("volume", "inspect", "--format", "{{.Name}}", VOLUME).returncode == 0
+        return docker("volume", "inspect", "--format", "{{.Name}}", volume_name()).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -141,13 +152,14 @@ def compose(profile: Profile, environment: dict[str, str], *arguments: str,
             timeout: int = 300, capture: bool = True) -> subprocess.CompletedProcess:
     file = profile.folder / str(profile.data["container"]["compose"])
     arguments = tuple(str(file.with_name(word)) if word == BUILD_COMPOSE else word for word in arguments)
-    return subprocess.run(["docker", "compose", "-f", str(file), *arguments], capture_output=capture,
-                          text=True, timeout=timeout, env={**os.environ, **environment})
+    name = container_name()
+    return subprocess.run(["docker", "compose", "-f", str(file), "-p", name, *arguments], capture_output=capture,
+                          text=True, timeout=timeout, env={**os.environ, "PYTHONNET_CONTAINER": name, **environment})
 
 
 def last_log_lines(count: int = 15) -> str:
     try:
-        answer = docker("logs", "--tail", str(count), CONTAINER)
+        answer = docker("logs", "--tail", str(count), container_name())
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return (answer.stdout + answer.stderr).strip()
@@ -247,11 +259,12 @@ def purge(profile: Profile) -> tuple[bool, str]:
         return False, "docker does not answer"
     if not present:
         compose(profile, {}, "down")                     # a stopped container may be left over
-        return True, f"nothing to delete: no volume {VOLUME}"
+        return True, f"nothing to delete: no volume {volume_name()}"
     removed = compose(profile, {}, "down", "--volumes")
     if removed.returncode != 0 or volume_present():
-        return False, f"the volume {VOLUME} was not deleted: {removed.stderr.strip()[-300:]}"
-    return True, f"the volume {VOLUME} (uploads and saved binaries of the server); the copies kept in opencases/ stay"
+        return False, f"the volume {volume_name()} was not deleted: {removed.stderr.strip()[-300:]}"
+    return True, (f"the volume {volume_name()} (uploads and saved binaries of the server); the copies kept in "
+                  "opencases/ stay")
 
 
 def run_start(arguments: argparse.Namespace, layout: Layout, profile: Profile) -> int:
@@ -289,8 +302,8 @@ def run_start(arguments: argparse.Namespace, layout: Layout, profile: Profile) -
             print(f"FAIL  the server stopped before answering; its last lines:\n{last_log_lines()}", file=sys.stderr)
             return 1
         time.sleep(1)
-    print(f"FAIL  no answer at {url} after {arguments.timeout} s; see `docker logs {CONTAINER}`, or stop it with "
-          "`cti-team repythonnet stop`", file=sys.stderr)
+    print(f"FAIL  no answer at {url} after {arguments.timeout} s; see `docker logs {container_name()}`, or stop it "
+          "with `cti-team repythonnet stop`", file=sys.stderr)
     return 1
 
 
@@ -419,8 +432,8 @@ def run_status(layout: Layout) -> int:
         else:
             print("server    " + ("starting, not answering yet" if running() else
                                   "stopped (cti-team repythonnet start)"))
-        print("volume    " + {True: f"{VOLUME} (uploads and saved binaries; cti-team repythonnet purge deletes it)",
-                              False: "none", None: "docker does not answer"}[volume_present()])
+        kept_volume = f"{volume_name()} (uploads and saved binaries; cti-team repythonnet purge deletes it)"
+        print("volume    " + {True: kept_volume, False: "none", None: "docker does not answer"}[volume_present()])
     total = 0
     for case in opencases.cases(layout):
         copies, known = kept(layout, case), names(layout, case)

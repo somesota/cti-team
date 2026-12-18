@@ -168,11 +168,13 @@ def skill_sources(layout: Layout) -> list[tuple[Path, bool]]:
     return [(path, name in internal) for name, path in paths.items()]
 
 
-def mcp_config(layout: Layout, profiles: dict[str, Profile]) -> dict:
+# The tool servers of the workspace. `session=True`: with the addresses of the running session
+# (`cti-team session`), for that session's own file; `.mcp.json` always holds the workspace's.
+def mcp_config(layout: Layout, profiles: dict[str, Profile], session: bool = False) -> dict:
     servers = {}
     for profile in profiles.values():
         if profile.transport == "http":
-            servers[profile.server] = {"type": "http", "url": profile.setting(layout, "url")}
+            servers[profile.server] = {"type": "http", "url": profile.setting(layout, "url", session=session)}
         else:
             servers[profile.server] = {
                 "command": "cti-team",

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+import subprocess
 from urllib.parse import urlparse
 
 
@@ -45,3 +46,24 @@ def listening(url: str, seconds: float = 1.0) -> bool:
             return True
     except (OSError, ValueError):
         return False
+
+
+# The networks Docker has now (a running container of any workspace holds one). Best effort: an
+# empty list when docker does not answer.
+def taken_networks() -> list:
+    form = "{{range .IPAM.Config}}{{.Subnet}} {{end}}"
+    try:
+        names = subprocess.run(["docker", "network", "ls", "--quiet"], capture_output=True, text=True, timeout=20)
+        if names.returncode != 0 or not names.stdout.split():
+            return []
+        shown = subprocess.run(["docker", "network", "inspect", "--format", form, *names.stdout.split()],
+                               capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for word in shown.stdout.split():
+        try:
+            found.append(ipaddress.ip_network(word, strict=False))
+        except ValueError:
+            continue
+    return found
