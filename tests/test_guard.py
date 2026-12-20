@@ -24,7 +24,7 @@ ALLOWED = [
     f"cti-team sandbox run cases/{SHA}/sandbox/extract_config.py samples/open/{SHA}",
     "python3 -I /tmp/own_check.py",
     f"cp samples/{SHA} /tmp/copy.bin",
-    "cti-team check stix abc",
+    "cti-team sample status",
     "cti-team repythonnet stop",
     "cti-team session --list",
     "cat .env.example",
@@ -97,43 +97,6 @@ def test_absolute_path(guard: Guard, tmp_path: Path) -> None:
 
 def test_unbalanced_quote_is_refused(guard: Guard) -> None:
     assert guard.classify("echo 'unterminated") is not None
-
-
-@pytest.mark.parametrize("command,allowed", [
-    ("cti-team check design cases/x/casefile.md", True),
-    ("cti-team check design a.md && cti-team check integrity abc", True),
-    ("cti-team check design a.md; cti-team check stix abc", True),
-    ("cti-team check design a.md | tail -5", False),
-    ("cti-team check design a.md > out.txt", False),
-    ("cti-team check design $(cat x)", False),
-    ("cti-team hunt vt --hash abc", False),
-    ("cat cases/x/casefile.md", False),
-    ("python3 -I script.py", False),
-    ("cti-team check design a.md && rm -rf cases", False),
-])
-def test_checks_only_roles(command, allowed):
-    from cti_team.guard import checks_only_reason
-    assert (checks_only_reason(command) is None) is allowed
-
-
-def test_hook_limits_check_only_roles_by_agent_type(monkeypatch, capsys):
-    import argparse
-    import io
-    import json as jsonlib
-
-    from cti_team import guard
-
-    def hook(agent_type, command):
-        payload = {"tool_input": {"command": command}, **({"agent_type": agent_type} if agent_type else {})}
-        monkeypatch.setattr("sys.stdin", io.StringIO(jsonlib.dumps(payload)))
-        return guard.run(argparse.Namespace(hook="claude-code", words=[]), None)
-
-    assert hook("cti-analyst", "cti-team check design casefile.md") == 0
-    assert hook("cti-analyst", "ls cases") == 2
-    assert hook("cti-analyst", "cti-team check design casefile.md | head") == 2
-    assert hook("developer", "ls cases") == 0           # a role with the shell capability
-    assert hook("", "ls cases") == 0                    # the main session
-    assert hook("Explore", "ls cases") == 0             # not a lab role: the usual rules
 
 
 HEREDOC_CASES = [

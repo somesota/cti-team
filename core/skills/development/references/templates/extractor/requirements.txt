@@ -1,0 +1,1 @@
+maco==1.4.0  # toyfamily_maco_extractor.py: Extractor class and ExtractorModel (guarded import)

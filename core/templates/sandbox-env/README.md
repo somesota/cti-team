@@ -1,85 +1,73 @@
 # sandbox-env
 
-Where the Python and the static tools of the roles run.
+What the sandbox image `cti-team-sandbox` is built from. The sandbox is a container where Python
+scripts and static tools read sample data, with `cti-team sandbox run`.
 
-| Environment | For | Built from | Built by |
-|---|---|---|---|
-| The sandbox image `cti-team-sandbox` | Every developer script and reverse engineer's check: decoding, extraction, payload checks, CPU key searches, module tests | `requirements.txt` (exact pins, with `pipeline.lock` as constraints) and the system tools of the `Dockerfile` | `cti-team sandbox build` |
-| `stix/.venv/` | The bundle scripts of `/stix` | `stix/requirements.txt` | `install.sh` |
+| File | What it is |
+|---|---|
+| `requirements.txt` | The Python libraries of the image, with exact pins |
+| `Dockerfile` | The image: Python, the system tools, the libraries |
+| `pipeline.lock` (optional) | A copy of the `requirements.lock` of your config-extractor image, used as constraints |
 
-## The sandbox image
+## Build
 Needs Docker, access to PyPI at build time, about 1 GB of disk.
 
 ```bash
-cti-team sandbox build        # the only step that downloads anything; it never sees a sample
-cti-team sandbox status
+cti-team sandbox build        # the only step that downloads anything
+cti-team sandbox status       # is the image built, and from which requirements
 ```
 
-The build installs exactly the pinned libraries, replaces pefile (malduck pins
-`pefile==2019.4.18`; the pipeline image overrides it the same way), imports every library, and
-keeps the wheels in the image so a module's own `.venv` can be built later with no network.
-`docker run --rm cti-team-sandbox` prints the installed versions.
+The build installs the pinned libraries, imports each one as a check, and keeps their wheels in
+the image. `docker run --rm cti-team-sandbox` prints the installed versions.
 
-Also in the image, for the first look and for extraction. They are for sandbox runs only, never
-for a portable tool: the pipeline image does not ship them.
+With `pipeline.lock`, every dependency has the version of the config-extractor image, so a script
+behaves the same here and in the pipeline. Without it, the build warns and installs the direct
+pins only.
+
+## What the image holds
 
 | Kind | What |
 |---|---|
-| Python readers (end of `requirements.txt`) | `oletools` (Office macros, OLE), `LnkParse3` (Windows shortcuts), `autoit-ripper` (compiled AutoIt scripts), `pyinstaller` (its archive readers, for a frozen Python program), `xdis` (`.pyc` bytecode) |
-| System tools (`Dockerfile`), run with `cti-team sandbox run --case <sha256> --tool <name>` | `7z`, `innoextract`, `cabextract`, `msiinfo`/`msiextract`, `unzip`, `unar`, `upx`, `file`, `strings` and the other binutils, `xxd`, `osslsigncode` |
-
-`pipeline.lock` is a copy of the config-extractor image's `requirements.lock`. With it, every
-dependency equals the version in that image, so a script tested here behaves the same in the
-pipeline. Without it the build warns and installs the direct pins only. Refresh the copy and
-rebuild each time the pipeline image is rebuilt.
+| Python libraries | Those of `requirements.txt`: binary formats, disassembly, ciphers, YARA, MACO, and readers for documents, shortcuts and packed scripts |
+| System tools, run with `--tool <name>` | `7z`, `innoextract`, `cabextract`, `msiinfo`, `msiextract`, `unzip`, `unar`, `upx`, `file`, `strings`, `xxd`, `objdump`, `readelf`, `osslsigncode` |
+| Python tools, run with `--tool <name>` | `maco`, `olevba`, `oleid`, `rtfobj`, `lnkparse`, `autoit-ripper`, `pyi-archive_viewer`, `pydisasm` |
 
 ## Run
 ```bash
 cti-team sandbox run cases/<sha256>/sandbox/<script>.py samples/open/<sha256>
-```
-It runs `python -I` in a container, as the analyst's own user, with paths as on the workstation.
-A static tool runs the same way, on a named case:
-
-```bash
 cti-team sandbox run --case <sha256> --tool innoextract -l samples/open/<sha256>
-cti-team sandbox run --case <sha256> --tool 7z x -ocases/<sha256>/sandbox/out/extract samples/open/<sha256>
 ```
+
+A script runs with `python -I`, as your own user, at the same paths as on the workstation. The
+root file system of the container is read-only.
 
 | Visible in a run | Access |
 |---|---|
 | `samples/open/` | read-only |
-| `cases/<sha256>/` (the case of the script, or `--case`) | read-only |
-| that case's `sandbox/` (or `scratch/`, for a reverse engineer's quick check run from there) | writable |
-| the module folder of the script | writable |
+| `cases/<sha256>/` (the case of the script, or the one named with `--case`) | read-only |
+| That case's `sandbox/`, or its `scratch/` for a script run from there | writable |
+| The module folder of the script | writable |
 
-Nothing else of the workspace is mounted: no `secrets/`, no other case, no report. The root file
-system is read-only.
+Nothing else of the workspace is mounted.
 
-The network is a setting of the workspace, not an option of a run. It is off, unless
-`network = true` under `[sandbox]` in `cti-team.toml`, which gives it to every run. The build of a
-module's `.venv` stays offline whatever the setting.
+The network is off. `network = true` under `[sandbox]` in `cti-team.toml` turns it on for every
+run of the workspace.
 
 ## Modules
-A portable tool has its own `requirements.txt` and its own `.venv`, built and used inside the
-sandbox:
+A module folder under `modules/` has its own `requirements.txt` and its own `.venv`:
 
 ```bash
-cti-team sandbox venv modules/extractors/<org>/<familyname>            # offline, from the image's wheels
-cti-team sandbox run --case <sha256> modules/extractors/<org>/<familyname>/<familyname>_extractor.py samples/open/<sha256>
-cti-team sandbox run --tool maco modules/extractors/<org>/<familyname> <fixture> --pretty
+cti-team sandbox venv <folder>                               # built with no network, from the wheels of the image
+cti-team sandbox run <folder>/<script>.py <file>             # runs in that .venv
+cti-team sandbox run --tool maco <folder> <file> --pretty    # the folder loaded by maco
 ```
-Built offline, a module cannot install a library the image does not ship. Such a `.venv` works
-in the sandbox only: its Python is the image's.
 
-## The STIX venv
-```bash
-sandbox-env/install.sh                      # stix/.venv
-```
-Needs `uv` (or a `python3.12` on PATH). It is the only venv on the workstation.
+The `.venv` uses the Python of the image, so it works in the sandbox only. It can hold only
+libraries whose wheels the image keeps.
 
-## Maintain
-- Adding or bumping a library: pin it here and in the config-extractor image requirements,
-  rebuild both, then copy the image's new `requirements.lock` over `pipeline.lock` and run
-  `cti-team sandbox build`. Nobody runs an ad-hoc `pip install`, the developer included.
-- Never add a package that emulates or executes code (unicorn, speakeasy, qiling and the like): Rule 0.
-- Rollback: restore the previous pin and rebuild.
+## Change a library
+Edit the pin in `requirements.txt`, then run `cti-team sandbox build`. When you use
+`pipeline.lock`, change the pin in the config-extractor image too, and copy its new
+`requirements.lock` here before the build.
+
+`cti-team sandbox --help` gives every option.

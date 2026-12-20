@@ -56,7 +56,6 @@ BINARY_ARTIFACT_TYPES = frozenset({
     "pcapunified", "pcapsslinspection", "ida", "shoots", "cookbook",
 })
 
-DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
 DEFAULT_DOWNLOAD_TYPE = "irjson"
 SUMMARY_REPORT_TYPE = "irjson"
 
@@ -805,9 +804,9 @@ def parse_args():
         help="JSON report directory (default: /tmp)",
     )
     parser.add_argument(
-        "--data-dir", default=os.getenv("JBX_DOWNLOAD_DIR") or str(DEFAULT_DATA_DIR),
+        "--data-dir", default=None,
         help="Download destination; files go to <data-dir>/<webid>/ "
-             "(default: JBX_DOWNLOAD_DIR, else the data/ folder next to this script)",
+             "(default: JBX_DOWNLOAD_DIR, else the --output folder)",
     )
     parser.add_argument(
         "--json", action="store_true",
@@ -832,6 +831,11 @@ def parse_args():
         args.types = [DEFAULT_DOWNLOAD_TYPE]
 
     return args
+
+
+# Where a download goes: --data-dir, else JBX_DOWNLOAD_DIR, else the --output folder. Never beside this code.
+def download_folder(args):
+    return args.data_dir or os.getenv("JBX_DOWNLOAD_DIR") or args.output
 
 
 def run_download(client, webid, types, data_dir, run=None, password=None):
@@ -888,7 +892,7 @@ def main():
             query_type, indicator = "summary", args.summary
             info = client.analysis_info(args.summary)
             downloads = run_download(
-                client, args.summary, [SUMMARY_REPORT_TYPE], args.data_dir,
+                client, args.summary, [SUMMARY_REPORT_TYPE], download_folder(args),
                 run=args.run, password=args.password,
             )
             report = None
@@ -905,7 +909,7 @@ def main():
         elif args.download:
             query_type, indicator = "download", args.download
             result = run_download(
-                client, args.download, args.types, args.data_dir,
+                client, args.download, args.types, download_folder(args),
                 run=args.run, password=args.password,
             )
         elif args.submissions:

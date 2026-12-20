@@ -48,12 +48,10 @@ def docker_calls(layout, monkeypatch):
 def test_headless_is_the_default_and_offers_no_file_or_script_tool(layout):
     profile = ghidra.container_profile(layout)
     assert profile is not None and profile.name == "ghidra-headless" and profile.server == "ghidra"
-    front = (layout.root / ".claude" / "agents" / "reverse-engineer.md").read_text()
-    tools = front.split("---")[1].split("tools:")[1].splitlines()[0]
-    assert "mcp__ghidra__get_pseudocode_batch" in tools
+    tools = profile.expand(["static", "writes"], "any role")
+    assert "get_pseudocode_batch" in tools
     for name in ("import_file", "open_program", "export_program", "save_project", "run_script"):
-        assert f"mcp__ghidra__{name}" not in tools
-    assert "cti-team ghidra open" in front
+        assert name not in tools
 
 
 def test_a_tool_reached_by_url_is_not_started_by_cti_team(layout):

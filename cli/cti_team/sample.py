@@ -64,7 +64,8 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
         print(f"stored    {len(store.stored(samples))} zips")
         print(f"open      {len(opened)}" + (f": {', '.join(name[:12] for name in opened)}" if opened else ""))
         plain = store.plain_files(samples)
-        print(f"plain     {len(plain)}" + (" (not zipped: run `cti-team upgrade --apply`)" if plain else ""))
+        print(f"plain     {len(plain)}"
+              + (" (not zipped: store each with `cti-team sample add <file>`)" if plain else ""))
         folders = unpacked_folders(layout)
         print(f"unpacked  {len(folders)} extract folders"
               + (f": {', '.join(path.parents[2].name[:12] for path in folders)}" if folders else ""))

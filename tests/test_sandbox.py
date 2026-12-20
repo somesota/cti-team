@@ -86,13 +86,16 @@ def test_refusals(layout, words, reason):
         sandbox.run_command(layout, words)
 
 
-def test_the_build_context_drops_pefile_and_keeps_its_pin(layout, tmp_path):
+def test_the_build_context_holds_the_pins_and_the_lock_as_constraints(layout, tmp_path):
     context = tmp_path / "context"
     context.mkdir()
-    pin, locked = sandbox.build_context(layout, context)
-    assert pin.startswith("pefile==") and not locked
-    assert not any(line.startswith("pefile==") for line in (context / "requirements.txt").read_text().splitlines())
+    assert not sandbox.build_context(layout, context)
+    pins = (context / "requirements.txt").read_text()
+    assert "pefile==" in pins and "unicorn==" in pins and "malduck" not in pins
     assert (context / "constraints.txt").read_text() == ""
+    (layout.root / "sandbox-env" / "pipeline.lock").write_text("pefile==2024.8.26\n")
+    assert sandbox.build_context(layout, context)
+    assert (context / "constraints.txt").read_text() == "pefile==2024.8.26\n"
     assert (layout.root / "sandbox-env" / "Dockerfile").is_file()
 
 

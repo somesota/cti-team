@@ -67,8 +67,6 @@ PYTHONS = ("python", "pypy")
 SANDBOX_ONLY = ("Python that reads a sample runs in the container, not on the workstation: put the script in "
                 "the case's scratch/ (or sandbox/) and use cti-team sandbox run")
 SHA256_NAME = re.compile(r"^[0-9a-f]{64}$")
-ROLE_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
-CHECK_SEPARATORS = {";", "&&", "\n"}
 HEREDOC = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([A-Za-z0-9_.-]+))")
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
 
@@ -136,53 +134,6 @@ def split_heredocs(command: str) -> tuple[str, list[str]]:
         out.append(char)
         index += 1
     return "".join(out), bodies
-
-
-# Capabilities of the role the hook payload names (overrides first), or None for no such role.
-def role_capabilities(layout: Layout | None, agent_type: str) -> list[str] | None:
-    from cti_team._lib.layout import product_root
-    from cti_team.build import parse_front_matter
-
-    if not ROLE_NAME.match(agent_type):
-        return None
-    candidates = ([layout.root / "overrides" / "roles" / f"{agent_type}.md"] if layout else []) + [
-        product_root() / "core" / "roles" / f"{agent_type}.md"]
-    for path in candidates:
-        if path.is_file():
-            fields, _ = parse_front_matter(path.read_text(encoding="utf-8"))
-            capabilities = fields.get("capabilities", [])
-            return capabilities if isinstance(capabilities, list) else []
-    return None
-
-
-# A role with the `checks` capability and no `shell` may run `cti-team check` and nothing else.
-def checks_only_reason(command: str) -> str | None:
-    refusal = "this role may run `cti-team check ...` only, one command or several joined by && or ;"
-    if "$" in command or "`" in command:
-        return refusal + " (no substitution)"
-    try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        tokens = list(lexer)
-    except ValueError:
-        return "command cannot be parsed (unbalanced quotes)"
-    segments, current = [], []
-    for token in tokens:
-        if token in CHECK_SEPARATORS:
-            segments.append(current)
-            current = []
-        elif set(token) <= set("|&<>();{}"):
-            return refusal + f" (no `{token}`)"
-        else:
-            current.append(token)
-    segments.append(current)
-    segments = [segment for segment in segments if segment]
-    if not segments:
-        return refusal
-    for segment in segments:
-        if Guard.program_base(segment[0]) != "cti-team" or segment[1:2] != ["check"]:
-            return refusal
-    return None
 
 
 def is_secret_file(token: str) -> bool:
@@ -421,7 +372,6 @@ def run(arguments: argparse.Namespace, layout: Layout | None) -> int:
     from cti_team._lib.layout import WorkspaceError, resolve_layout
 
     cwd = None
-    agent_type = ""
     if arguments.hook:
         try:
             payload = json.load(sys.stdin)
@@ -430,19 +380,14 @@ def run(arguments: argparse.Namespace, layout: Layout | None) -> int:
             return 2
         command = str(payload.get("tool_input", {}).get("command", ""))
         cwd = Path(payload["cwd"]) if payload.get("cwd") else None
-        agent_type = str(payload.get("agent_type") or "")
     else:
         words = arguments.words[1:] if arguments.words[:1] == ["--"] else arguments.words
         command = words[0] if len(words) == 1 else shlex.join(words)
     try:
-        layout = resolve_layout(getattr(arguments, "v1_root", None))
+        layout = resolve_layout()
     except WorkspaceError:
         layout = None
     reason = Guard(layout, cwd).classify(command)
-    if arguments.hook and not reason and agent_type:
-        capabilities = role_capabilities(layout, agent_type) or []
-        if "checks" in capabilities and "shell" not in capabilities:
-            reason = checks_only_reason(command)
     if arguments.hook:
         if reason:
             print(f"Blocked by the lab safety guard: {reason}.", file=sys.stderr)

@@ -15,13 +15,13 @@ IN_WORKSPACE = cd "$(WORKSPACE)" &&
 
 # Targets run in the order written, also under make -j: install depends on it.
 .NOTPARALLEL:
-.PHONY: help install tool workspace sandbox stix ghidra repythonnet doctor mount test lint
+.PHONY: help install tool workspace sandbox ghidra repythonnet doctor mount test lint
 
 help: ## this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
 	@echo "  variables: WORKSPACE=$(WORKSPACE)  ORG=$(ORG)  GHIDRA=$(GHIDRA)  GHIDRA_EXTENSION=$(GHIDRA_EXTENSION)  REPYTHONNET=$(REPYTHONNET)"
 
-install: tool workspace sandbox stix ghidra repythonnet doctor ## full setup, in order; safe to run again after a failure
+install: tool workspace sandbox ghidra repythonnet doctor ## full setup, in order; safe to run again after a failure
 
 tool: ## install the cti-team command with uv (EXTRAS= leaves out the hunt providers)
 	uv tool install --editable '.$(EXTRAS)'
@@ -33,10 +33,6 @@ workspace: ## create the workspace (never overwrites); ORG is required the first
 
 sandbox: ## build the sandbox image from the workspace's sandbox-env/ (needs Docker and the package index)
 	$(IN_WORKSPACE) cti-team sandbox build
-
-stix: ## build the venv of the STIX scripts (/stix), if missing
-	@if [ -f "$(WORKSPACE)/sandbox-env/stix/.venv/pyvenv.cfg" ]; then echo "kept     sandbox-env/stix/.venv"; \
-	else "$(WORKSPACE)/sandbox-env/install.sh"; fi
 
 ghidra: ## build the Ghidra image if missing: downloads Ghidra and GhidrAssistMCP (600 MB), or uses GHIDRA and GHIDRA_EXTENSION
 	@if docker image inspect local/ghidra-headless-mcp >/dev/null 2>&1 && [ -z "$(GHIDRA)" ]; then \

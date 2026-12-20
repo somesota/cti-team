@@ -1,4 +1,4 @@
-# The tool slots the method needs. Which product fills a slot is chosen in the workspace
+# The tool slots of the lab. Which product fills a slot is chosen in the workspace
 # (cti-team.toml, [tools]); the products are described in integrations/<name>/.
 
 [native]
@@ -9,7 +9,7 @@ swappable = true
 
 [dotnet]
 purpose = ".NET decompilation"
-required = false                       # missing: the reverse-engineer says so, analysis goes on
+required = false                       # missing: .NET code is not decompiled, the rest works
 default = "repythonnet"
 swappable = true
 

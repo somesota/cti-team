@@ -1,9 +1,12 @@
 """Check that the lab is ready: the workspace, the safety barrier, and the tools.
 
-    cti-team doctor [--offline]
+    cti-team doctor [--offline] [--preflight]
 
 Read-only. One line per check: `ok`, `warn` or `FAIL`, with the evidence and, for a failure,
 what to do. Exit code 1 when a check failed. `--offline` skips every network check.
+
+`--preflight` is the form the assistant's session runs when it starts: the same table, with how
+to read it, and exit code 0 so that the table always reaches the session.
 
 A tool server is asked only for the list of its tools. Nothing is loaded, opened or analysed.
 """
@@ -66,16 +69,16 @@ def check_workspace(layout: Layout, report: Report) -> None:
         report.line("ok" if mode & 0o077 == 0 else "FAIL", KEYS_FILE,
                     f"mode {mode:o}" + ("" if mode & 0o077 == 0 else f": run `chmod 600 {KEYS_FILE}`"))
     if (layout.root / ".env").exists():
-        report.line("FAIL", ".env", f"keys now live in {KEYS_FILE}: run `cti-team init` on this folder to move it")
+        report.line("FAIL", ".env", f"keys live in {KEYS_FILE}: move the values there and delete .env")
     agents = layout.root / "AGENTS.md"
-    safety = (product_root() / "core" / "rules" / "safety.md").read_text(encoding="utf-8")
-    rule_zero = safety[safety.index("## RULE 0"):safety.index("## Other rules")].strip()
+    safety = (product_root() / "core" / "safety.md").read_text(encoding="utf-8")
+    safety = safety.split("\n", 1)[1].strip()               # as `cti-team build` writes it: without the title
     if not agents.is_file():
         report.line("FAIL", "adapter", "AGENTS.md missing: run `cti-team build`")
-    elif rule_zero not in agents.read_text(encoding="utf-8"):
+    elif safety not in agents.read_text(encoding="utf-8"):
         report.line("FAIL", "adapter", "AGENTS.md differs from the product's safety rules: run `cti-team build`")
     else:
-        digest = hashlib.sha256(rule_zero.encode()).hexdigest()[:12]
+        digest = hashlib.sha256(safety.encode()).hexdigest()[:12]
         report.line("ok", "adapter", f"AGENTS.md carries the safety rules ({digest})")
 
 
@@ -91,13 +94,13 @@ def check_samples(layout: Layout, report: Report) -> None:
                 if executable else "no executable file")
     plain = samplestore.plain_files(samples)
     report.line("warn" if plain else "ok", "samples/ zipped",
-                f"{len(plain)} plain sample(s) not zipped: run `cti-team upgrade --apply`" if plain
+                f"{len(plain)} plain sample(s) not zipped: store each with `cti-team sample add <file>`" if plain
                 else f"{len(samplestore.stored(samples))} zips (password `infected`)")
     open_folder = samples / samplestore.OPEN_FOLDER
     opened = sorted(path.name[:12] for path in open_folder.glob("*")) if open_folder.is_dir() else []
     report.line("warn" if opened else "ok", "samples/open",
                 f"{len(opened)} plain cop(ies) left open: {', '.join(opened[:5])}; "
-                "`cti-team sample close --all` when no phase runs" if opened else "empty")
+                "`cti-team sample close --all` when no work is in progress" if opened else "empty")
     report.line("ok" if shutil.which(samplestore.SEVEN_ZIP) else "FAIL", "7z",
                 shutil.which(samplestore.SEVEN_ZIP) or "missing: needed to store and open samples (p7zip)")
     mount_point, options = mount_options(samples)
@@ -165,7 +168,7 @@ def check_sandbox(layout: Layout, report: Report) -> None:
         report.line("ok", "sandbox", f"image {name} built; runs have "
                     + ("a network ([sandbox] network = true)" if sandbox.network_on(layout) else "no network"))
     elif present is None:
-        report.line("warn", "sandbox", "docker does not answer: the developer cannot run a script")
+        report.line("warn", "sandbox", "docker does not answer: no script can run")
     else:
         report.line("warn", "sandbox", f"image {name} not built: run `cti-team sandbox build`")
 
@@ -204,8 +207,7 @@ def check_slot(layout: Layout, slot: str, definition: dict, profile: Profile | N
     label = f"slot {slot}"
     missing_level = "FAIL" if definition.get("required") else "warn"
     if profile is None:
-        report.line(missing_level, label, "no tool selected" + ("" if definition.get("required")
-                    else " (the role says so when a task needs it)"))
+        report.line(missing_level, label, "no tool selected")
         return
     if profile.transport == "http":
         url = profile.setting(layout, "url")
@@ -266,14 +268,28 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.description = __doc__
     parser.formatter_class = argparse.RawDescriptionHelpFormatter
     parser.add_argument("--offline", action="store_true", help="skip every network check")
+    parser.add_argument("--preflight", action="store_true",
+                        help="the table for the start of a session: how to read it, exit code 0")
+
+
+PREFLIGHT_HEAD = "Preflight of the lab, run when this session started (`cti-team doctor`):\n"
+PREFLIGHT_FOOT = """
+How to read it:
+- No FAIL row: the lab is ready. Do not mention this table.
+- A FAIL row: before any work that needs what the row names, give the user the row and stop
+  there. Do not install, repair or restart anything.
+- A reverse-engineering tool shown as "stopped" or "nothing open" is ready: it starts when a
+  program is opened."""
 
 
 def run(arguments: argparse.Namespace, layout: Layout) -> int:
+    if arguments.preflight:
+        print(PREFLIGHT_HEAD)
     report = Report()
     check_workspace(layout, report)
     check_samples(layout, report)
     report.line("ok" if shutil.which("yara") else "warn", "yara",
-                shutil.which("yara") or "not found (needed by /yara)")
+                shutil.which("yara") or "not found (YARA matching on the workstation)")
     check_sandbox(layout, report)
     report.line("ok" if shutil.which("cti-team") else "warn", "cti-team on PATH",
                 shutil.which("cti-team") or "not found: the guard hook and `cti-team mcp` need it "
@@ -289,4 +305,7 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
         if slot not in reported:
             check_slot(layout, slot, definition, profiles.get(slot), arguments.offline, report)
     print(f"\n{report.failures} failed, {report.warnings} warnings")
+    if arguments.preflight:
+        print(PREFLIGHT_FOOT)
+        return 0
     return 1 if report.failures else 0

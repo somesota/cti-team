@@ -22,7 +22,6 @@ standard = "sonnet"
 
 [adapter]
 assistant = "claude-code"
-workarounds = false                    # append adapters/<assistant>/overlays/ to roles and skills
 
 [sandbox]                              # the container every script on sample data runs in (`cti-team sandbox`)
 # memory = "8g"                        # limit of one run (default: none)
@@ -36,4 +35,4 @@ workarounds = false                    # append adapters/<assistant>/overlays/ t
 require_noexec = true                  # `cti-team doctor` fails while samples/ is not on a noexec mount
 
 [stix]
-identity = ""                          # id of your organisation's identity object on your CTI platform
+identity = ""                          # id of your organisation's identity object in your knowledge base

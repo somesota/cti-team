@@ -226,7 +226,8 @@ def loaded_sessions(layout: Layout) -> list[str]:
 # Stop the server, unless a binary is still loaded. Returns (stopped, message).
 #
 # The server cannot say whether a loaded binary was renamed or patched, so a loaded one is enough
-# to refuse: the role saves and unloads when it is done (usage.md), and what is left is unfinished.
+# to refuse: the analysis saves and unloads when it is done (the skill page repythonnet.md), and what is
+# left is unfinished.
 def stop(layout: Layout, profile: Profile, force: bool = False) -> tuple[bool, str]:
     if not running():
         compose(profile, {}, "down")                     # a stopped container may be left over

@@ -24,7 +24,7 @@ its image is built from the workspace's `sandbox-env/`.
 | File | What it is |
 |---|---|
 | `profile.toml` | How to reach the tool (URL or launch command, names of the keys it needs) and **every function it offers, classified by effect**: `static`, `writes`, `admin`, `runs`, `fetches`. `runs` and `fetches` are always denied; a function that is not listed is given to no role |
-| `usage.md` | How a role uses the tool, operation by operation |
+| `usage.md` (optional) | How a role uses the tool, operation by operation. The two reverse-engineering tools have none: their pages are in the skill, `core/skills/reverse-engineering/references/ghidra.md` and `repythonnet.md` |
 | `mcp-server/` (mwdb, opencti) | The server that exposes the tool to the assistant. MWDB's is cti-team's own code; OpenCTI's is an unmodified copy of Filigran's xtm-mcp (see its `VENDORED.md`). Started by `cti-team mcp <name>` |
 | `container/` (repythonnet) | The recipe of the container that `cti-team repythonnet start` starts for an analysis and `stop` removes. Built from a local checkout of SEKOIA.IO's repository |
 | `container/` (ghidra-headless) | The recipe of the container that `cti-team ghidra open` starts for one program at a time. Its build downloads the pinned Ghidra and GhidrAssistMCP releases |

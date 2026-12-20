@@ -3,17 +3,20 @@
     cti-team build [--force]
 
 Writes, inside the workspace only:
-    AGENTS.md            the safety rules and the layout, from core/rules/safety.md
+    AGENTS.md            the safety rules, from core/safety.md, and the tools of the workspace
     CLAUDE.md            one line importing AGENTS.md
-    .claude/agents/      one file per role, with the usage notes of the tools it may use
-    .claude/skills/      the commands (analyze, hunt, yara, stix, pir) and the internal skills (never commands)
     .claude/settings.json  permissions, the denied tool operations, the pre-execution guard hook
     .mcp.json            the tool servers of the selected profiles (no secret)
-    templates/           the templates of every lab file
+    .claude/agents/      one file per role of core/roles/, with the usage notes of its tools
+    .claude/skills/      one folder per skill of core/skills/, with its references/ folder
+    .claude/references/  the files of core/references/, read by a role on demand
 
-A file in overrides/roles/<name>.md, overrides/skills/<name>/SKILL.md or
-overrides/integrations/<name>/ replaces the product's. Run it again after changing
-cti-team.toml or an override. `--force` replaces a settings.json this command did not write.
+The role marked `main: true` is the one the main session runs as (`agent` in settings.json).
+The product ships no shared reference yet: that folder is written only when core/ or
+overrides/ holds some. A file in overrides/roles/<name>.md,
+overrides/skills/<name>/SKILL.md, overrides/references/<name>.md or overrides/integrations/<name>/
+replaces the product's. Run it again after changing cti-team.toml or an override. `--force`
+replaces a settings.json this command did not write.
 """
 
 from __future__ import annotations
@@ -29,13 +32,12 @@ from cti_team._lib.layout import Layout, product_root
 from cti_team._lib.profiles import DENIED_EFFECTS, EFFECTS, Profile, ProfileError, load_slots, selected_profiles
 
 MARKER = "cti-team build"
-OLD_MARKERS = {"somesota build"}          # the command's name before 2026-12-05
 CAPABILITY_TOOLS = {
     "read": ["Read", "Grep", "Glob"],
     "write": ["Write", "Edit"],
     "shell": ["Bash"],
-    "checks": ["Bash"],          # the shell, limited by the guard to `cti-team check`
     "web": ["WebSearch", "WebFetch"],
+    "agents": ["Agent"],                   # may start the other roles as agents
 }
 DEFAULT_MODELS = {"deep": "opus", "standard": "sonnet"}
 
@@ -68,10 +70,13 @@ def parse_front_matter(text: str) -> tuple[dict, str]:
     return fields, text[end + 5:]
 
 
-# A core file, or its replacement in the workspace overrides.
-def source_file(layout: Layout, kind: str, relative: str) -> Path:
-    override = layout.root / "overrides" / kind / relative
-    return override if override.is_file() else product_root() / "core" / kind / relative
+# The role files, by file name: core/roles, replaced file by file by overrides/roles.
+def role_sources(layout: Layout) -> dict[str, Path]:
+    found = {}
+    for base in (product_root() / "core" / "roles", layout.root / "overrides" / "roles"):
+        for path in sorted(base.glob("*.md")) if base.is_dir() else []:
+            found[path.name] = path
+    return found
 
 
 REFERENCE_PLACEHOLDER = "<references>/"
@@ -111,7 +116,7 @@ def role_tools(fields: dict, profiles: dict[str, Profile]) -> list[str]:
     return tools
 
 
-def build_role(layout: Layout, path: Path, profiles: dict[str, Profile], overlay_dir: Path | None) -> str:
+def build_role(layout: Layout, path: Path, profiles: dict[str, Profile]) -> str:
     fields, body = parse_front_matter(path.read_text(encoding="utf-8"))
     models = {**DEFAULT_MODELS, **layout.config.get("models", {})}
     front = [
@@ -125,27 +130,23 @@ def build_role(layout: Layout, path: Path, profiles: dict[str, Profile], overlay
         front += ["skills:"] + [f"  - {name}" for name in fields["skills"]]
     front.append("---")
     usage = [profiles[slot].usage().strip() for slot in fields.get("slots", {}) if slot in profiles]
+    usage = [part for part in usage if part]                # a tool described in a skill has no usage notes
     missing = [slot for slot in fields.get("slots", {}) if slot not in profiles]
     text = "\n".join(front) + "\n" + body.rstrip("\n") + "\n"
     if usage or missing:
         text += "\n## Tools in this workspace\n\n" + "\n\n".join(part for part in usage if part) + "\n"
         for slot in missing:
             text += f"\nNo tool fills the `{slot}` slot in this workspace: say so when a task needs it.\n"
-    if overlay_dir and (overlay_dir / f"{fields['name']}.md").is_file():
-        text += (overlay_dir / f"{fields['name']}.md").read_text(encoding="utf-8")
     return text
 
 
-def build_skill(path: Path, internal: bool, overlay_dir: Path | None) -> tuple[str, str]:
+def build_skill(path: Path, internal: bool) -> tuple[str, str]:
     fields, body = parse_front_matter(path.read_text(encoding="utf-8"))
     front = ["---", f"name: {fields['name']}", f"description: {fields['description']}"]
     if internal:
         front.append("user-invocable: false")
     front.append("---")
-    text = "\n".join(front) + "\n" + body
-    if overlay_dir and (overlay_dir / f"{fields['name']}.md").is_file():
-        text = text.rstrip("\n") + "\n" + (overlay_dir / f"{fields['name']}.md").read_text(encoding="utf-8")
-    return fields["name"], text
+    return fields["name"], "\n".join(front) + "\n" + body
 
 
 INTERNAL_SKILLS = "_internals"
@@ -184,15 +185,16 @@ def mcp_config(layout: Layout, profiles: dict[str, Profile], session: bool = Fal
     return {"mcpServers": servers}
 
 
-def settings(profiles: dict[str, Profile]) -> dict:
+def settings(profiles: dict[str, Profile], main_role: str | None = None) -> dict:
     allow = [
         "Bash(cti-team *)", "Bash(yara *)", "Bash(yarac *)", "Bash(sha256sum *)", "Bash(sha512sum *)",
         "Bash(ls *)", "Bash(date *)", "Bash(mkdir -p cases/*)", "Bash(mkdir -p modules/*)",
+        "Bash(mkdir -p pirs/*)", "Bash(mkdir -p reports/*)",
         "Read(/cases/**)", "Write(/cases/**)", "Edit(/cases/**)",
-        "Read(/modules/**)", "Write(/modules/**)", "Edit(/modules/**)",
         "Read(/pirs/**)", "Write(/pirs/**)", "Edit(/pirs/**)",
-        "Read(/registry/**)", "Write(/registry/**)", "Edit(/registry/**)",
-        "Read(/templates/**)", "Read(/sandbox-env/**)", "Read(/.claude/references/**)",
+        "Read(/reports/**)", "Write(/reports/**)", "Edit(/reports/**)",
+        "Read(/modules/**)", "Write(/modules/**)", "Edit(/modules/**)",
+        "Read(/sandbox-env/**)", "Read(/.claude/references/**)", "Read(/.claude/skills/**)",
         "Read(/AGENTS.md)", "Read(/cti-team.toml)",
     ]
     deny = ["Read(/secrets/**)", "Edit(/secrets/**)", "Write(/secrets/**)",
@@ -214,9 +216,15 @@ def settings(profiles: dict[str, Profile]) -> dict:
         deny += named(*DENIED_EFFECTS)
     return {
         "_generated_by": MARKER,
+        **({"agent": main_role} if main_role else {}),      # the role the main session runs as
         "permissions": {"allow": allow, "deny": deny},
-        "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
-            {"type": "command", "command": "cti-team guard --hook claude-code"}]}]},
+        "hooks": {
+            "PreToolUse": [{"matcher": "Bash", "hooks": [
+                {"type": "command", "command": "cti-team guard --hook claude-code"}]}],
+            # The preflight: its table is put in the session's context when the session starts.
+            "SessionStart": [{"matcher": "startup", "hooks": [
+                {"type": "command", "command": "cti-team doctor --preflight", "timeout": 60}]}],
+        },
     }
 
 
@@ -239,7 +247,7 @@ def tools_table(profiles: dict[str, Profile]) -> str:
 def workspace_instructions(layout: Layout, profiles: dict[str, Profile]) -> str:
     core = product_root() / "core"
     template = (core / "templates" / "workspace-AGENTS.md").read_text(encoding="utf-8")
-    safety = (core / "rules" / "safety.md").read_text(encoding="utf-8")
+    safety = (core / "safety.md").read_text(encoding="utf-8")
     safety = safety.split("\n", 1)[1].lstrip("\n")          # drop the file's own title
     org = layout.config.get("org", {}).get("name", "somesota")
     return (template.replace("{{SAFETY}}", safety.rstrip("\n")).replace("{{ROOT}}", str(layout.root))
@@ -260,9 +268,6 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run(arguments: argparse.Namespace, layout: Layout) -> int:
-    if layout.case_label != "cases":
-        print("error: build works on a workspace, not on a v1 tree", file=sys.stderr)
-        return 2
     adapter = layout.config.get("adapter", {})
     assistant = adapter.get("assistant", "claude-code")
     if assistant != "claude-code":
@@ -277,14 +282,13 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
     settings_path = layout.root / ".claude" / "settings.json"
     if settings_path.is_file() and not arguments.force:
         existing = json.loads(settings_path.read_text(encoding="utf-8"))
-        if existing.get("_generated_by") not in {MARKER, *OLD_MARKERS}:
+        if existing.get("_generated_by") not in {MARKER}:
             print(f"error: {settings_path} was not written by this command; merge it by hand or "
                   "use --force", file=sys.stderr)
             return 1
-    overlay_dir = product_root() / "adapters" / assistant / "overlays"
-    overlays = overlay_dir if adapter.get("workarounds") and overlay_dir.is_dir() else None
-
     written: list[Path] = []
+    for folder in ("pirs", "reports"):                    # work that spans several cases
+        (layout.root / folder).mkdir(exist_ok=True)
     claude = layout.root / ".claude"
     for folder in (claude / "agents", claude / "skills"):
         if folder.is_dir():
@@ -295,28 +299,28 @@ def run(arguments: argparse.Namespace, layout: Layout) -> int:
     for name, path in references.items():
         text = resolve_references(path.read_text(encoding="utf-8"), name, references)
         write(claude / "references" / name, text, written)
-    core_roles = product_root() / "core" / "roles"
-    for path in sorted(core_roles.glob("*.md")):
-        source = source_file(layout, "roles", path.name)
-        text = resolve_references(build_role(layout, source, profiles, overlays), path.name, references)
-        write(claude / "agents" / path.name, text, written)
+    main_roles = []
+    for name, source in role_sources(layout).items():
+        text = resolve_references(build_role(layout, source, profiles), name, references)
+        write(claude / "agents" / name, text, written)
+        fields, _ = parse_front_matter(source.read_text(encoding="utf-8"))
+        if fields.get("main") == "true":
+            main_roles.append(fields["name"])
+    if len(main_roles) > 1:
+        print(f"error: several roles are marked `main: true`: {', '.join(main_roles)}", file=sys.stderr)
+        return 1
     for path, internal in skill_sources(layout):
-        name, text = build_skill(path, internal, overlays)
+        name, text = build_skill(path, internal)
         text = text.replace(REFERENCE_PLACEHOLDER + "…", REFERENCE_FOLDER + "/…")
         write(claude / "skills" / name / "SKILL.md", text, written)
         references = path.parent / "references"
         if references.is_dir():
             shutil.copytree(references, claude / "skills" / name / "references", dirs_exist_ok=True)
-    write(settings_path, json.dumps(settings(profiles), indent=2) + "\n", written)
+    main_role = main_roles[0] if main_roles else None
+    write(settings_path, json.dumps(settings(profiles, main_role), indent=2) + "\n", written)
     write(layout.root / ".mcp.json", json.dumps(mcp_config(layout, profiles), indent=2) + "\n", written)
     write(layout.root / "AGENTS.md", workspace_instructions(layout, profiles), written)
     write(layout.root / "CLAUDE.md", "@AGENTS.md\n", written)
-    templates = layout.root / "templates"
-    if templates.is_dir():
-        shutil.rmtree(templates)
-    shutil.copytree(product_root() / "core" / "templates", templates,
-                    ignore=shutil.ignore_patterns("workspace-AGENTS.md", "cti-team.toml", "__pycache__"))
     print(f"built the {assistant} adapter in {layout.root}: {len(written)} files, "
-          f"{len(profiles)} tool slots filled"
-          + (", workarounds on" if overlays else ""))
+          f"{len(profiles)} tool slots filled")
     return 0

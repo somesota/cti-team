@@ -1,4 +1,4 @@
-"""Python on sample data, in a container: the developer's scripts and the reverse engineer's checks, network off.
+"""Python and static tools on sample data, in a container, network off.
 
     cti-team sandbox build                   build the image from sandbox-env/ (requirements.txt,
                                              pipeline.lock if present). The only step that
@@ -19,7 +19,7 @@ What a run can see, at the same paths as on the workstation:
     samples/open/                 read-only (the open copies)
     cases/<sha256>/               read-only, and its sandbox/ writable: the case of the script,
                                   or the one named with --case. A script of the case's scratch/
-                                  (the reverse engineer's quick checks) writes in scratch/ only
+                                  (throwaway checks) writes in scratch/ only
     the module folder             writable, when the script or the tool belongs to one
 Nothing else of the workspace is there: no `secrets/`, no other case, no report.
 
@@ -56,7 +56,7 @@ IMAGE = "cti-team-sandbox"
 RUN_LOG = "sandbox-runs.log"               # in a case's traces/: one line per run on that case
 FOLDER = "sandbox-env"                     # in the workspace: requirements.txt, pipeline.lock, Dockerfile
 WHEELS = "/wheels"                         # in the image: the wheels of every pinned library
-CASE_SCRIPT_FOLDERS = ("sandbox", "scratch")   # in a case: the developer's scripts, the reverse engineer's checks
+CASE_SCRIPT_FOLDERS = ("sandbox", "scratch")   # in a case: kept scripts, throwaway checks
 MODULE_TOOLS = ("maco",)                       # run from a module's own .venv, on the module folder
 CASE_TOOLS = ("7z", "innoextract", "cabextract", "msiinfo", "msiextract", "unzip", "unar", "upx", "file", "strings",
               "xxd", "objdump", "readelf", "osslsigncode", "olevba", "oleid", "rtfobj", "lnkparse", "autoit-ripper",
@@ -157,8 +157,7 @@ def owner_of(layout: Layout, path: Path) -> Owner:
                 raise SandboxError("sandbox/out/ holds what was decoded from the sample: data, never "
                                    "the script (Rule 0)")
             return Owner("case", cases / parts[0], cases / parts[0] / parts[1])
-        raise SandboxError(f"in a case, scripts live in {layout.case_label}/<sha256>/sandbox/ (the developer's) "
-                           "or scratch/ (the reverse engineer's quick checks)")
+        raise SandboxError("in a case, scripts live in cases/<sha256>/sandbox/ or scratch/ (throwaway checks)")
     for root in module_roots(layout):
         if inside(path, root) and path != root:
             for folder in (path, *path.parents):
@@ -291,39 +290,29 @@ def venv_commands(layout: Layout, folder_text: str) -> list[list[str]]:
     return [[*base, "python", "-I", "-m", "venv", "--clear", str(venv)], [*base, *install]]
 
 
-# Write the build context to `target`; return the pefile pin and whether a lock was used.
-def build_context(layout: Layout, target: Path) -> tuple[str, bool]:
+# Write the build context to `target`; return whether a lock was used.
+def build_context(layout: Layout, target: Path) -> bool:
     source = layout.root / FOLDER
     template = product_root() / "core" / "templates" / FOLDER
     source.mkdir(exist_ok=True)
     for name in ("requirements.txt", "Dockerfile", "README.md"):
         if not (source / name).exists():
             shutil.copyfile(template / name, source / name)
-
-    def without_pefile(path: Path) -> list[str]:
-        return [line for line in path.read_text(encoding="utf-8").splitlines()
-                if not line.startswith("pefile==")]
-
-    requirements = (source / "requirements.txt").read_text(encoding="utf-8").splitlines()
-    pins = [line.split("#")[0].strip() for line in requirements if line.startswith("pefile==")]
-    if len(pins) != 1:
-        raise SandboxError(f"{FOLDER}/requirements.txt must pin pefile once (pefile==<version>)")
     lock = source / "pipeline.lock"
-    (target / "requirements.txt").write_text("\n".join(without_pefile(source / "requirements.txt")) + "\n",
-                                             encoding="utf-8")
-    (target / "constraints.txt").write_text(
-        "\n".join(without_pefile(lock)) + "\n" if lock.is_file() else "", encoding="utf-8")
+    shutil.copyfile(source / "requirements.txt", target / "requirements.txt")
+    (target / "constraints.txt").write_text(lock.read_text(encoding="utf-8") if lock.is_file() else "",
+                                            encoding="utf-8")
     shutil.copyfile(source / "Dockerfile", target / "Dockerfile")
-    return pins[0], lock.is_file()
+    return lock.is_file()
 
 
 def run_build(layout: Layout) -> int:
     with tempfile.TemporaryDirectory(prefix="cti-team-sandbox-") as work:
-        pefile, locked = build_context(layout, Path(work))
+        locked = build_context(layout, Path(work))
         if not locked:
             print(f"warning: no {FOLDER}/pipeline.lock: direct pins only, their dependencies may differ "
                   "from the pipeline image", file=sys.stderr)
-        command = ["docker", "build", "--tag", image_name(layout), "--build-arg", f"PEFILE={pefile}"]
+        command = ["docker", "build", "--tag", image_name(layout)]
         python = layout.config.get("sandbox", {}).get("python")
         if python:
             command += ["--build-arg", f"PYTHON_VERSION={python}"]

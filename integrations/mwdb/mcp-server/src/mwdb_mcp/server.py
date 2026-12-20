@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import pathlib
+import re
 import time
+import zipfile
 from typing import Any
 
 from mcp.server import MCPServer
@@ -146,11 +149,33 @@ async def mwdb_server_info() -> dict[str, Any]:
     return result
 
 
+# The bytes of a sample stored in the lab workspace as samples/<sha256>.zip (password `infected`),
+# read in memory and checked against the hash that names them. Nothing is written to disk.
+def _stored_sample(sha256: str) -> bytes:
+    if not re.fullmatch(r"[0-9a-f]{64}", sha256):
+        raise MWDBError("stored_sha256 must be the 64 lowercase hexadecimal characters of a SHA256.")
+    home = os.environ.get("CTI_TEAM_HOME")
+    if not home:
+        raise MWDBError("stored_sha256 needs the workspace (CTI_TEAM_HOME is not set): pass file_path.")
+    archive = pathlib.Path(home) / "samples" / f"{sha256}.zip"
+    if not archive.is_file():
+        raise MWDBError(f"No stored sample {sha256[:12]}... in this workspace (cti-team sample add).")
+    try:
+        with zipfile.ZipFile(archive) as handle:
+            content = handle.read(sha256, pwd=b"infected")
+    except (KeyError, RuntimeError, zipfile.BadZipFile) as exc:
+        raise MWDBError(f"{archive.name} could not be read: {exc}") from exc
+    if hashlib.sha256(content).hexdigest() != sha256:
+        raise MWDBError(f"{archive.name} does not hold the content its name says: not uploaded.")
+    return content
+
+
 @mcp.tool()
 async def mwdb_upload_sample(
     file_path: str | None = None,
     content_base64: str | None = None,
     file_name: str | None = None,
+    stored_sha256: str | None = None,
     tags: list[str] | None = None,
     attributes: dict[str, str] | None = None,
     parent: str | None = None,
@@ -160,13 +185,16 @@ async def mwdb_upload_sample(
     """
     Upload a sample to MWDB, which queues it for Karton analysis.
 
-    Provide either file_path (a path on the machine running this server) or
+    Provide exactly one of: stored_sha256 (a sample stored in the lab workspace,
+    the usual way), file_path (a path on the machine running this server), or
     content_base64 together with file_name.
 
     Uploading an object that already exists is not an error: MWDB returns the
     existing object, so the same hash can safely be uploaded twice.
 
     Args:
+        stored_sha256: SHA256 of a sample stored in the workspace as
+            samples/<sha256>.zip. It is uploaded under its SHA256 as file name.
         file_path: Path to the file to upload.
         content_base64: Base64-encoded file content, as an alternative to file_path.
         file_name: Name to store the sample under. Required with content_base64,
@@ -180,10 +208,13 @@ async def mwdb_upload_sample(
             own login to keep it private.
         share_3rd_party: Whether the sample may be shared with third parties.
     """
-    if (file_path is None) == (content_base64 is None):
-        raise MWDBError("Pass exactly one of file_path or content_base64.")
+    if sum(value is not None for value in (file_path, content_base64, stored_sha256)) != 1:
+        raise MWDBError("Pass exactly one of stored_sha256, file_path or content_base64.")
 
-    if file_path is not None:
+    if stored_sha256 is not None:
+        content = _stored_sample(stored_sha256)
+        name = file_name or stored_sha256
+    elif file_path is not None:
         path = pathlib.Path(file_path).expanduser()
         if not path.is_file():
             raise MWDBError(f"No such file: {path}")

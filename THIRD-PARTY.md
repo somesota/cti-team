@@ -20,7 +20,7 @@ Its `LICENSE` is kept beside the code, and `NOTICE` at the root names it.
 ## 2. Tools the lab connects to, not shipped here
 
 You install and run these yourself. cti-team holds only a description of how to reach each one
-(`integrations/<name>/profile.toml`, `usage.md`), which contains the names of their tools and none
+(`integrations/<name>/profile.toml`, and `usage.md` or a skill page), which contains the names of their tools and none
 of their code.
 
 | Tool | Owner | Licence | Used as | Tested with |
@@ -42,7 +42,7 @@ talks to MWDB over HTTP and contains no MWDB code.
 RePythonNET-MCP is written and owned by SEKOIA.IO (MIT, Copyright (c) 2026 SEKOIA.IO). In this
 repository, `integrations/repythonnet/` holds only:
 
-- `profile.toml` and `usage.md`: how the lab reaches and uses the server;
+- `profile.toml`: how the lab reaches the server (how it is used is in the `reverse-engineering` skill);
 - `container/`: our recipe to run their server in a hardened container, built from **your own
   checkout** of their repository. The image is tagged `local/repythonnet-mcp` on purpose.
 

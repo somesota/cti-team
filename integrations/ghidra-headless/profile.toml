@@ -27,7 +27,7 @@ heap = "4G"                            # Java heap of Ghidra, below the limit
 cpus = "4"
 
 [doctor]
-# The tools the reverse-engineer role cannot work without.
+# The tools reverse engineering cannot work without.
 required_tools = [
   "list_open_programs", "get_program_info", "get_analysis_status",
   "list_functions", "get_pseudocode", "get_disassembly", "list_strings", "search_strings",

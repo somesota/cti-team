@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from cti_team import guard, init, sample, upgrade
+from cti_team import guard, init, sample
 from cti_team._lib import samplestore as store
 from cti_team._lib.layout import workspace_layout
 
@@ -56,15 +56,6 @@ def test_command_packs_and_restores_the_extract_folder(layout, tmp_path):
     assert sample.run(argparse.Namespace(action="open", sha256=[SHA]), layout) == 0
     assert (extract / "app" / "setup.exe").read_bytes() == b"MZ inner"
     assert (extract / "app" / "setup.exe").stat().st_mode & 0o777 == 0o440
-
-
-def test_upgrade_zips_plain_samples(layout):
-    plain = layout.samples / SHA
-    plain.write_bytes(DATA)
-    assert upgrade.run(argparse.Namespace(apply=False), layout) == 0 and plain.exists()
-    assert upgrade.run(argparse.Namespace(apply=True), layout) == 0
-    assert not plain.exists() and store.read(layout.samples, SHA) == DATA
-    assert upgrade.run(argparse.Namespace(apply=True), layout) == 0
 
 
 @pytest.mark.parametrize("command, allowed", [

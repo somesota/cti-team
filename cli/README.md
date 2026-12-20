@@ -12,8 +12,8 @@ cti-team <command> --help
 | Path | What it is |
 |---|---|
 | `cti_team/main.py` | Entry point: the list of commands |
-| `cti_team/<command>.py` | One file per command (`init`, `doctor`, `build`, `sample`, `ghidra`, `repythonnet`, `sandbox`, `session`, `hunt`, `check`, `mcp`, `guard`, `upgrade`, `migrate_v1`). The docstring at the top is the command's help |
-| `cti_team/_lib/` | Shared code: workspace layout, tool profiles, the sample store, the session claims, the report design check, and `providers/` (one file per hunting provider) |
+| `cti_team/<command>.py` | One file per command (`init`, `doctor`, `build`, `sample`, `ghidra`, `repythonnet`, `sandbox`, `session`, `hunt`, `mcp`, `guard`). The docstring at the top is the command's help |
+| `cti_team/_lib/` | Shared code: workspace layout, tool profiles, the sample store, the session claims, the containers, and `providers/` (one file per hunting provider) |
 
 A command module offers `add_arguments(parser)` and `run(arguments, layout)`. To add a command,
 write the module and add one line to `COMMANDS` in `main.py`.

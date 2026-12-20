@@ -1,60 +1,67 @@
 ---
 name: yara
-description: Write the YARA rules of an analysed case, on the user's request - a loop led by the cti-analyst, which plans family, campaign and behavior rules from the verified anchors of cases/<sha256>/casefile.md, writes cases/<sha256>/yara/<short_sha256>.yar and yara-trace.md, asks the reverse-engineer or the developer for a missing anchor, and has the main session prove the rules with yara and yarac on the sample until they are validated; it then adds the rules table to the report. Outside the analysis. Use when the user asks for YARA or detection rules of a case, or invokes /yara <sha256>.
+description: Write and prove the YARA rules of an analysed sample - family, campaign and behavior rules built on the verified anchors of the case's report, validated on the sample. Use when the user asks for YARA rules or detection rules of a case.
 ---
 
-# YARA rules (on the user's request)
+# YARA rules
 
-Load the `rules` and `data-rules` skills before the first agent call. You are the orchestrator:
-you relay, you run the validation below, and you log what you did in `data-trace.md`. You write
-no rule and edit none: the rule file and `yara-trace.md` are CTI's.
+## Why the lab writes rules
 
-Input: a SHA256 (arguments or message; ask if missing).
-Variables: `max_iterations = 3`, `max_dev_rounds = 2` (per DEV-RE exchange).
+A report says what a sample is. A rule finds the next one: another build of the family, another
+file of the same operation, another program with the same behavior. The lab writes rules as a
+detection engineer does: every string and every byte of a rule is a fact the analysis verified
+in this sample, never a guess and never a copy of a public signature.
 
-Outside the analysis: nothing is written to MWDB, the Status of the report does not change, and
-RE and DEV are asked only for an anchor of a rule. Everything is written in `cases/<sha256>/`.
+## What a rule file holds
 
-## Step 1: Check the case
-1. `cases/<sha256>/casefile.md` must exist. Missing: stop, the case is analysed first
-   (`/analyze <sha256>`).
-2. Status not `final`: say so to the user and go on.
-3. `cti-team sample open <sha256>` (it checks the hash; a mismatch: Finish as blocked with both
-   hashes). `cti-team sample close --all` at every end.
+One file per case, with rules on three levels:
 
-## Step 2: Loop
-One iteration = one CTI turn plus the calls that answer it.
-1. **Open**: call `cti-analyst` with the SHA256 and the task "yara: open". Later calls carry
-   the SHA256, the task "yara: answers" and every answer verbatim, labelled by responder.
-2. Safeguard fallback and Summary check, then CTI's `STATUS:`: `QUESTIONS` -> 3;
-   `GOAL_REACHED` or `GOAL_BLOCKED` -> Finish.
-3. `iteration += 1`; above `max_iterations`: Finish as capped, with CTI's open questions and
-   the last validation.
-4. **Route** by prefix, as in `/analyze`:
-   - `[RE]` -> `reverse-engineer`, with "anchor request of `/yara`: answer from the sample,
-     log it in `reverse-trace.md`".
-   - `[DEV]` -> `developer`; its `[RE]` questions go to `reverse-engineer` and back, up to
-     `max_dev_rounds`.
-   - `[DATA]` -> you: the validation below, after the RE and DEV answers of the turn. Any
-     other `[DATA]` request, and `[HUNT]`, are not routed: tell CTI it is listed for the user.
-   Then call CTI with all answers (back to 2).
+| Level | It catches | It stands on |
+|---|---|---|
+| `family` | Other builds of the family | What the code needs whatever the build: an algorithm's constants, a decoding routine, the names of protocol or configuration fields |
+| `campaign` | This build or this operation | What changes from one build to the next: a decoded configuration value, a mutex, a build identifier, a dead-drop marker |
+| `behavior` | Other programs that do the same thing | A combination of imports, constants, strings and byte patterns that together mean one behavior the code shows |
 
-**Validation** (`[DATA]`, output returned verbatim, each command with its exit code):
-1. `yarac <file> /dev/null`.
-2. `yara -s <file> samples/open/<sha256>`.
-3. Other members: when `registry/families.toml` lists the sample's family with other members,
-   `yara` with each `cases/<member>/yara/*.yar` on `samples/open/<sha256>`; none: say so.
-4. Over-match: `yara -r <file> samples/open/` (the other open copies, as data); say that no
-   goodware corpus was available.
-`yara` and `yarac` read bytes: never `-x`, a `--module-data` pointing to executable content, or
-a module that runs code. A missing rule file is the answer "no rule file".
+A level with no verified anchor gets no rule, and the trace says why.
 
-## Finish
-- State (reached, blocked, capped) and iterations used; the `cti-team sample close --all` output.
-- The rule file and the rules (name, level, confidence, new / revised / kept); the last
-  validation (this sample, the other members' rules, over-match) and the `cti-team check yara`
-  result; residual limits.
-- The anchors RE or DEV added, and the anchors that stay missing, for the user.
-- What CTI changed in `casefile.md`.
-- Defang URLs in prose; raw values stay inside rules. Installing a rule in a triage pipeline is
-  the user's step: the file is copied from the case.
+## How the work goes
+
+1. **Read the case.** The report (`casefile.md`): its family reference, its attribution, and the
+   Anchors table of "Detection and hunting". Then the traces of the reversing and of the
+   development, and the rule file when one exists. No report: the sample is analysed first.
+2. **Plan**, in the trace: for each level, what the rule must catch and which anchors carry it,
+   each anchor with its source and whether it changes from build to build.
+3. **Write** the rules the verified anchors allow, as [references/rules.md](references/rules.md)
+   says.
+4. **Ask for a missing anchor**, and only that. The reverse engineer gives the bytes of a
+   routine with the build-dependent ones marked, a constant, a set of APIs. The developer gives
+   what must be computed, such as the form of a decoded value as it sits in the file. A new
+   anchor goes in the Anchors table of the report before a rule uses it.
+5. **Prove** the file on the sample, as [references/validation.md](references/validation.md)
+   says. The commands need a shell: a role that has none asks the developer to run them and to
+   return their output as it is. Any change of the file needs a new proof.
+6. **Report.** Fill the rules table of "Detection and hunting" in `casefile.md`: rule, level,
+   confidence, what it catches, then the validation line and the limits. A rule is never copied
+   in the report: the file is named.
+
+The work is done when the file compiles, every rule matches the sample, the over-match scan is
+done, and the trace lists what the rules do not cover and the anchors that stay missing. An
+anchor nobody could give does not block the end: the rule is written without it or dropped.
+
+## What YARA work writes
+
+| Product | Where |
+|---|---|
+| The rule file of the case, revised in place | `cases/<sha256>/yara/<sha256 first 12>.yar`, from the template [references/templates/family.yar](references/templates/family.yar) |
+| The trace: plan, anchors chosen and rejected, validation output, limits | `cases/<sha256>/traces/yara-trace.md`, from the template [references/templates/yara-trace.md](references/templates/yara-trace.md) |
+| The rules table, the validation line and the limits | "Detection and hunting" of `cases/<sha256>/casefile.md` |
+
+Payloads get their rules in their own case. Putting a rule in a detection pipeline is the user's
+step: the file is copied from the case.
+
+## References
+
+| Read | When |
+|---|---|
+| [references/rules.md](references/rules.md) | Before writing a rule: the three levels, names, format, comments |
+| [references/validation.md](references/validation.md) | Before proving the file: the commands, and how to read what they return |

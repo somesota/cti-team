@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cti-team"
 version = "0.1.0.dev0"
-description = "A malware analysis lab driven by AI assistants: method, checks and platform tooling."
+description = "A malware analysis lab driven by AI assistants: the command, the tool integrations and the safety rules."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

@@ -1,4 +1,0 @@
-# STIX 2.1 object library (pinned)
-stix2==3.0.2
-# Markdown to HTML for the OpenCTI report content field (x_opencti_content), used by the bundle scripts of /stix (pinned, no runtime deps)
-markdown==3.11.3

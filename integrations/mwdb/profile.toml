@@ -19,7 +19,7 @@ required_tools = ["mwdb_server_info", "mwdb_get_sample", "mwdb_search", "mwdb_up
                   "mwdb_wait_for_analysis", "mwdb_get_extracted_configs"]
 
 [deny]
-reason = "no operation of this tool runs a sample; uploads, tags and re-analysis are limited to the orchestrator by the role definitions"
+reason = "no operation of this tool runs a sample; uploads, tags and re-analysis ask the user first ([permissions] writes)"
 
 [permissions]
 # A shared platform: the assistant asks before uploads, tags, comments, re-analysis and downloads.
