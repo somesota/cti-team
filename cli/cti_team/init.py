@@ -67,7 +67,9 @@ def run(arguments: argparse.Namespace, layout: Layout | None) -> int:
     root.mkdir(parents=True, exist_ok=True)
     created: list[str] = []
     for folder in FOLDERS:
-        (root / folder).mkdir(parents=True, exist_ok=True)
+        if not (root / folder).is_dir():
+            (root / folder).mkdir(parents=True)
+            created.append(f"{folder}/")
     os.chmod(root / "samples", 0o750)
     templates = product_root() / "core" / "templates"
     config = (templates / "cti-team.toml").read_text(encoding="utf-8").replace("{{ORG}}", arguments.org)

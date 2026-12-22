@@ -112,6 +112,14 @@ def test_init_twice_overwrites_nothing(workspace):
     assert "# mine" in (workspace / "cti-team.toml").read_text()
 
 
+def test_init_reports_a_folder_it_adds(workspace, capsys):
+    (workspace / "modules" / "extractors").rmdir()
+    init.run(argparse.Namespace(folder=str(workspace), org="acme"), None)
+    assert "created modules/extractors/" in capsys.readouterr().out
+    init.run(argparse.Namespace(folder=str(workspace), org="acme"), None)
+    assert "nothing to create" in capsys.readouterr().out
+
+
 ROLE = ("---\nname: reader\ndescription: reads code\ntier: deep\ncapabilities: [read, shell]\n"
         "slots:\n  native: [static, writes]\n  dotnet: [static]\n  repository: [static]\n"
         "---\nBODY, see <references>/notes.md\n")
