@@ -16,7 +16,7 @@ from pathlib import Path
 
 from cti_team._lib.layout import CONFIG_NAME, KEYS_FILE, Layout, product_root, workspace_layout
 
-FOLDERS = ("samples", "samples/open", "secrets", "cases",
+FOLDERS = ("samples", "samples/open", "secrets", "cases", "modules/extractors",
            "overrides/roles", "overrides/skills", "overrides/references", "overrides/integrations")
 ENV_EXAMPLE = "env.example"            # in core/templates/: the one list of the key names
 GITIGNORE = """# API keys: the folder is kept, its files never

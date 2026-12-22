@@ -27,6 +27,7 @@ def test_init_creates_a_private_workspace(workspace):
     assert 'name = "acme"' in (workspace / "cti-team.toml").read_text()
     assert (workspace / "sandbox-env" / "Dockerfile").is_file()
     assert (workspace / "cases").is_dir() and (workspace / "overrides" / "roles").is_dir()
+    assert (workspace / "modules" / "extractors").is_dir()
 
 
 # The safety rules reach the assistant whole, from the one file that holds them.
